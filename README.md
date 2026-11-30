@@ -15,6 +15,12 @@ A simple Android app for coloring pictures and painting, made for children.
 - **Save** stores the picture as PNG in the gallery under `Pictures/Maliapp`.
 - English and German texts; the tools are icons only, so no reading is needed.
 
+## Download
+
+Ready-made APKs are on the [releases page](https://github.com/ortic/MaliApp/releases).
+Download the `.apk` on an Android phone and open it to install; Android will ask you
+to allow installing apps from the browser or file manager first.
+
 ## Requirements
 
 - Android 10 (API 29) or newer on the device
@@ -67,4 +73,14 @@ Plain Kotlin on the Android framework, without external libraries.
 
 - Pen sizes are fixed.
 - Leaving the paint screen discards an unsaved drawing without a warning.
-- Only a debug build is set up; a release build needs a signing key.
+- Releases are debug builds signed with the debug key in this repository. Publishing
+  to an app store needs a proper release build with a private signing key.
+
+## Publishing a release
+
+Pushing a version tag builds the APK on GitHub Actions and publishes it as a release:
+
+```bash
+git tag v1.1
+git push origin v1.1
+```

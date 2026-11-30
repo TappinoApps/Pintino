@@ -15,6 +15,17 @@ android {
         versionName = "1.0"
     }
 
+    // A debug key kept in the repository, so that APKs built on any machine or in CI
+    // carry the same signature and can be installed over each other.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
