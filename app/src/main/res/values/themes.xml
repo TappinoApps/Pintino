@@ -1,0 +1,11 @@
+<resources>
+    <color name="background">#FFF3E0</color>
+    <color name="icon_background">#FFB300</color>
+
+    <style name="Theme.Maliapp" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:colorAccent">#FB8C00</item>
+    </style>
+</resources>

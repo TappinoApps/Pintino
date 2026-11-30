@@ -1,0 +1,14 @@
+<resources>
+    <string name="color_pictures">Bilder ausmalen</string>
+    <string name="free_paint">Frei malen</string>
+    <string name="choose_picture">Wähle ein Bild</string>
+    <string name="saved">In der Galerie gespeichert</string>
+    <string name="save_failed">Bild konnte nicht gespeichert werden</string>
+    <string name="tool_pen">Stift</string>
+    <string name="tool_marker">Filzstift</string>
+    <string name="tool_fill">Füllen</string>
+    <string name="tool_eraser">Radierer</string>
+    <string name="action_undo">Rückgängig</string>
+    <string name="action_clear">Alles löschen</string>
+    <string name="action_save">Speichern</string>
+</resources>

@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">Maliapp</string>
+    <string name="color_pictures">Color pictures</string>
+    <string name="free_paint">Paint freely</string>
+    <string name="choose_picture">Choose a picture</string>
+    <string name="saved">Saved to gallery</string>
+    <string name="save_failed">Could not save the picture</string>
+    <string name="tool_pen">Pen</string>
+    <string name="tool_marker">Marker</string>
+    <string name="tool_fill">Fill</string>
+    <string name="tool_eraser">Eraser</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_save">Save</string>
+</resources>
