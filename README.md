@@ -2,15 +2,21 @@
 
 A simple Android app for coloring pictures and painting, made for children.
 
-![Start screen and paint screen](docs/screenshot.png)
+![Topics, pictures of one topic and the paint screen](docs/screenshot.png)
 
 ## Features
 
 - **Start screen** with two choices: color a picture or paint on an empty canvas.
-- **Six coloring pictures**: butterfly, house, fish, flower, car and cat. The black
-  outlines always stay on top, so they cannot be painted over.
-- **Tools**: pen, wide translucent marker, fill bucket, eraser, undo (6 steps),
-  clear, and save.
+- **24 coloring pictures in four topics** (animals, vehicles, nature, houses & fantasy),
+  each ordered from simple to harder. The black outlines always stay on top, so they
+  cannot be painted over.
+- **Tools**: coloring pen, pen, fill bucket, eraser, undo (6 steps), clear, and save.
+  The coloring pen stays inside the area where the stroke starts, so it never paints
+  over a line; it is the default tool for pictures. On the empty canvas it treats the
+  child's own painted lines as borders.
+- **Three pen sizes** and **five patterns**: plain, rainbow, dots, stars and hearts.
+  Patterns work with both pens and with the fill bucket; while painting with a pattern,
+  little sparkles twinkle around the finger.
 - **16 colors**, all visible at once.
 - **Save** stores the picture as PNG in the gallery under `Pictures/Maliapp`.
 - English and German texts; the tools are icons only, so no reading is needed.
@@ -56,9 +62,11 @@ Plain Kotlin on the Android framework, without external libraries.
 | Path | Contents |
 | --- | --- |
 | `app/src/main/java/com/ortic/maliapp/MainActivity.kt` | Start screen |
-| `app/src/main/java/com/ortic/maliapp/PictureSelectActivity.kt` | Grid of coloring pictures |
-| `app/src/main/java/com/ortic/maliapp/PaintActivity.kt` | Paint screen: toolbar, palette, saving |
-| `app/src/main/java/com/ortic/maliapp/PaintView.kt` | Drawing surface: strokes, flood fill, undo |
+| `app/src/main/java/com/ortic/maliapp/PictureSelectActivity.kt` | Topics, then the pictures of one topic |
+| `app/src/main/java/com/ortic/maliapp/PaintActivity.kt` | Paint screen: toolbar, sizes, patterns, palette, saving |
+| `app/src/main/java/com/ortic/maliapp/PaintView.kt` | Drawing surface: strokes, flood fill, coloring-pen mask, sparkles, undo |
+| `app/src/main/java/com/ortic/maliapp/StrokeRenderer.kt` | Draws strokes and pattern fills |
+| `app/src/main/java/com/ortic/maliapp/Ui.kt` | Topics and their pictures |
 | `app/src/main/res/drawable/pic_*.xml` | Coloring pictures |
 | `app/src/main/res/drawable/ic_*.xml` | Icons |
 
@@ -67,11 +75,11 @@ Plain Kotlin on the Android framework, without external libraries.
 1. Create a vector drawable `app/src/main/res/drawable/pic_<name>.xml` with a square
    viewport and black stroked paths. Areas that should be fillable must be fully
    enclosed by lines.
-2. Add it to the `PICTURES` list in `Ui.kt`.
+2. Add it to a topic in the `CATEGORIES` list in `Ui.kt`, at the place that matches
+   how hard it is (simple pictures first).
 
 ## Known limitations
 
-- Pen sizes are fixed.
 - Leaving the paint screen discards an unsaved drawing without a warning.
 - Releases are debug builds signed with the debug key in this repository. Publishing
   to an app store needs a proper release build with a private signing key.
