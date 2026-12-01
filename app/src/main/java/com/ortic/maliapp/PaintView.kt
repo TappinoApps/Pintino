@@ -81,6 +81,10 @@ class PaintView(context: Context) : View(context) {
     private val unit: Float
         get() = bitmap?.let { min(it.width, it.height) / 100f } ?: 1f
 
+    /** Width / height of the drawing, or 0 while an empty canvas has not been created yet. */
+    val canvasAspect: Float
+        get() = bitmap?.let { it.width.toFloat() / it.height } ?: if (pictureRes != 0) 1f else 0f
+
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         if (w == 0 || h == 0) return
         if (bitmap == null) createBitmap(w, h)

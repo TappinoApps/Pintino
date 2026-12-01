@@ -3,11 +3,12 @@ package com.ortic.maliapp
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Color
-import android.graphics.Typeface
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -21,21 +22,14 @@ class PictureSelectActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        useStarrySky()
 
         val category = CATEGORIES.getOrNull(intent.getIntExtra(EXTRA_CATEGORY, -1))
 
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(12), dp(12), dp(12))
+        val content = MaxWidthColumn(this, dp(720 + 16)).apply {
+            setPadding(dp(8), dp(14), dp(8), dp(12))
         }
-        content.addView(TextView(this).apply {
-            setText(category?.title ?: R.string.choose_category)
-            textSize = 28f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(0xFF4E342E.toInt())
-            gravity = Gravity.CENTER
-            setPadding(0, dp(8), 0, dp(12))
-        })
+        content.addView(headerBar(category?.title ?: R.string.choose_category))
 
         if (category == null) {
             addGrid(content, CATEGORIES.indices.toList()) { index ->
@@ -51,15 +45,48 @@ class PictureSelectActivity : Activity() {
             }
         }
 
+        val frame = FrameLayout(this).apply {
+            setPadding(dp(8), 0, dp(8), 0)
+            addView(content, FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL,
+            ))
+        }
         setContentView(ScrollView(this).apply {
             fitsSystemWindows = true
-            addView(content)
+            addView(frame)
         })
+    }
+
+    /** A round back button and the screen title. */
+    private fun headerBar(title: Int): View = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        addView(ImageView(context).apply {
+            setImageResource(R.drawable.ic_back)
+            imageTintList = ColorStateList.valueOf(Sky.INK)
+            background = ripple(oval(Color.WHITE), oval(Sky.SURFACE))
+            elevation = dp(4).toFloat()
+            val pad = dp(8)
+            setPadding(pad, pad, pad, pad)
+            contentDescription = getString(R.string.action_back)
+            setOnClickListener { finish() }
+        }, LinearLayout.LayoutParams(dp(52), dp(52)))
+        addView(TextView(context).apply {
+            setText(title)
+            textSize = 27f
+            typeface = Sky.HEAVY
+            setTextColor(Sky.INK)
+            setPadding(dp(12), 0, 0, 0)
+        })
+        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            setMargins(dp(8), 0, dp(8), dp(6))
+        }
     }
 
     /** Lays the cells out in rows; wider screens (tablets, landscape) get more columns. */
     private fun <T> addGrid(content: LinearLayout, items: List<T>, cell: (T) -> View) {
-        val columns = (resources.configuration.screenWidthDp / 170).coerceIn(2, 4)
+        val width = minOf(resources.configuration.screenWidthDp, 720) - 16
+        val columns = (width / 156).coerceIn(2, 5)
         items.chunked(columns).forEach { rowItems ->
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             for (i in 0 until columns) {
@@ -72,32 +99,34 @@ class PictureSelectActivity : Activity() {
         }
     }
 
-    private fun pictureCell(picture: Int, onClick: () -> Unit): View =
-        SquareImageView(this).apply {
-            setImageResource(picture)
-            background = roundedBackground(Color.WHITE, 20)
-            elevation = dp(3).toFloat()
-            setPadding(dp(10), dp(10), dp(10), dp(10))
-            setOnClickListener { onClick() }
-        }
-
-    private fun categoryCell(category: Category, onClick: () -> Unit): View =
+    /** A card with the picture on a white rounded square, optionally with a label below. */
+    private fun card(picture: Int, label: Int?, onClick: () -> Unit): View =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = roundedBackground(Color.WHITE, 20)
-            elevation = dp(3).toFloat()
+            background = roundedBackground(Sky.SURFACE, 22)
+            elevation = dp(4).toFloat()
             setPadding(dp(10), dp(10), dp(10), dp(10))
             setOnClickListener { onClick() }
-            addView(SquareImageView(context).apply { setImageResource(category.cover) })
-            addView(TextView(context).apply {
-                setText(category.title)
-                textSize = 20f
-                typeface = Typeface.DEFAULT_BOLD
-                setTextColor(0xFF4E342E.toInt())
+            addView(SquareImageView(context).apply {
+                setImageResource(picture)
+                setBackgroundColor(Color.WHITE)
+                roundCorners(dp(16).toFloat())
+                val pad = dp(8)
+                setPadding(pad, pad, pad, pad)
+            })
+            if (label != null) addView(TextView(context).apply {
+                setText(label)
+                textSize = 17f
+                typeface = Sky.BOLD
+                setTextColor(Sky.INK)
                 gravity = Gravity.CENTER
-                setPadding(0, dp(6), 0, 0)
+                setPadding(0, dp(8), 0, dp(2))
             })
         }
+
+    private fun pictureCell(picture: Int, onClick: () -> Unit): View = card(picture, null, onClick)
+
+    private fun categoryCell(category: Category, onClick: () -> Unit): View = card(category.cover, category.title, onClick)
 
     companion object {
         const val EXTRA_CATEGORY = "category"

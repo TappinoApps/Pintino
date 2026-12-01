@@ -64,5 +64,5 @@ fun Context.roundedBackground(color: Int, radiusDp: Int = 24): Drawable {
         setColor(color)
         cornerRadius = dp(radiusDp).toFloat()
     }
-    return RippleDrawable(ColorStateList.valueOf(0x33000000), shape, null)
+    return RippleDrawable(ColorStateList.valueOf(Sky.RIPPLE), shape, null)
 }

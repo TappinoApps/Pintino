@@ -24,4 +24,7 @@
     <string name="action_undo">Rückgängig</string>
     <string name="action_clear">Alles löschen</string>
     <string name="action_save">Speichern</string>
+    <string name="tagline">Male, färbe und erschaffe etwas Wunderbares</string>
+    <string name="action_back">Zurück</string>
+    <string name="action_home">Startseite</string>
 </resources>

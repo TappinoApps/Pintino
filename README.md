@@ -17,7 +17,9 @@ A simple Android app for coloring pictures and painting, made for children.
 - **Three pen sizes** and **five patterns**: plain, rainbow, dots, stars and hearts.
   Patterns work with both pens and with the fill bucket; while painting with a pattern,
   little sparkles twinkle around the finger.
-- **16 colors**, all visible at once.
+- **16 glowing colors** in one row above the picture; on narrow phones the row scrolls sideways.
+- **Starry Night look**: a calm deep-blue sky with stars behind every screen, a floating tool dock
+  and the picture on a glowing white board.
 - **Save** stores the picture as PNG in the gallery under `Pictures/Maliapp`.
 - English and German texts; the tools are icons only, so no reading is needed.
 
