@@ -2,7 +2,7 @@
 
 A simple Android app for coloring pictures and painting, made for children.
 
-![Topics, pictures of one topic and the paint screen](docs/screenshot.png)
+![Start screen, topics, pictures of one topic and the paint screen](docs/screenshot.png)
 
 ## Features
 
