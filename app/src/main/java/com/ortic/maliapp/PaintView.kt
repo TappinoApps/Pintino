@@ -3,6 +3,7 @@ package com.ortic.maliapp
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
@@ -10,6 +11,7 @@ import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.Rect
+import android.graphics.Shader
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
@@ -17,9 +19,10 @@ import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.random.Random
 
-enum class Tool { INSIDE_PEN, PEN, FILL, ERASER }
+enum class Tool { INSIDE_PEN, PEN, FILL, ERASER, STAMP }
 
 /**
  * The drawing surface.
@@ -28,8 +31,13 @@ enum class Tool { INSIDE_PEN, PEN, FILL, ERASER }
  * outline lives in a separate [outline] bitmap that is always drawn on top, so pens
  * and the fill bucket can never destroy the lines.
  *
+ * Next to the pixels, [ids] remembers for every pixel what was painted there: a color
+ * or a wallpaper. The fill bucket and the inside pen find areas by these ids rather than
+ * by the pixel colors, so an area painted with a many-colored wallpaper counts as one
+ * area and can be filled over again with a single tap.
+ *
  * A stroke is first drawn into [strokeLayer] and copied into [bitmap] when the finger
- * lifts. For the inside pen and patterned fills, [mask] limits it to one area.
+ * lifts. For the inside pen, [mask] limits it to one area.
  */
 class PaintView(context: Context) : View(context) {
 
@@ -37,17 +45,24 @@ class PaintView(context: Context) : View(context) {
     var pictureRes = 0
     var tool = Tool.PEN
     var color = Color.BLACK
-    var pattern = Pattern.SOLID
 
-    /** Pen width in hundredths of the shorter canvas side. */
-    var thickness = 3f
+    /** Paints this wallpaper instead of [color] when set. */
+    var wallpaper: Wallpaper? = null
+    var stamp = Stamp.STAR
+
+    /** 0, 1 or 2: thin, medium or thick pen, and small, medium or large stamps. */
+    var sizeLevel = 1
 
     private var bitmap: Bitmap? = null
     private var bitmapCanvas: Canvas? = null
+    private var ids: IntArray? = null
     private var outline: Bitmap? = null
     private var strokeLayer: Bitmap? = null
     private var strokeCanvas: Canvas? = null
     private var mask: Bitmap? = null
+
+    /** Scratch buffer the size of the bitmap, to avoid allocating one for every stroke. */
+    private var scratch: IntArray? = null
 
     /** True for every pixel covered by the picture outline; fills and the inside pen stop there. */
     private var wall: BooleanArray? = null
@@ -57,7 +72,9 @@ class PaintView(context: Context) : View(context) {
     private var maskFromOutlineOnly = false
     private var masked = false
 
-    private val undoStack = ArrayDeque<Bitmap>()
+    private val undoStack = ArrayDeque<Snapshot>()
+    private val tiles = mutableMapOf<Wallpaper, Bitmap>()
+    private val shaders = mutableMapOf<Wallpaper, Shader>()
 
     private val toView = Matrix()
     private val toBitmap = Matrix()
@@ -107,6 +124,8 @@ class PaintView(context: Context) : View(context) {
         b.eraseColor(Color.WHITE)
         bitmap = b
         bitmapCanvas = Canvas(b)
+        ids = IntArray(width * height) { WHITE_ID }
+        scratch = IntArray(width * height)
 
         val layer = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         strokeLayer = layer
@@ -212,24 +231,40 @@ class PaintView(context: Context) : View(context) {
     private fun configureRenderer() {
         val eraser = tool == Tool.ERASER
         renderer.color = if (eraser) Color.WHITE else color
-        renderer.pattern = if (eraser) Pattern.SOLID else pattern
-        renderer.width = thickness * unit * (if (eraser) 2f else 1f)
-        renderer.rainbowLength = unit * 40f
+        renderer.shader = if (eraser) null else wallpaper?.let(::shaderFor)
+        renderer.width = PEN_SIZES[sizeLevel] * unit * (if (eraser) 2f else 1f)
+    }
+
+    /** What the current tool paints, as stored in [ids]. */
+    private fun paintId(): Int = when {
+        tool == Tool.ERASER -> WHITE_ID
+        else -> wallpaper?.let { it.ordinal + 1 } ?: (color or 0xFF000000.toInt())
     }
 
     private fun startStroke(x: Float, y: Float) {
         configureRenderer()
-        masked = tool == Tool.INSIDE_PEN && prepareInsideMask(x.toInt(), y.toInt())
         strokeLayer?.eraseColor(Color.TRANSPARENT)
-        renderer.begin(x, y)
         lastX = x
         lastY = y
         sparkleDistance = 0f
+        if (tool == Tool.STAMP) {
+            // Stamps are like stickers: they are not cut off at the lines of the picture.
+            masked = false
+            placeStamp(x, y)
+        } else {
+            masked = tool == Tool.INSIDE_PEN && prepareInsideMask(x.toInt(), y.toInt())
+            renderer.begin(x, y)
+        }
     }
 
     private fun extendStroke(x: Float, y: Float) {
+        if (tool == Tool.STAMP) {
+            // Dragging leaves a trail of stamps with a little room between them.
+            if (hypot(x - lastX, y - lastY) >= stampRadius() * 2.3f) placeStamp(x, y)
+            return
+        }
         strokeCanvas?.let { renderer.lineTo(it, x, y) }
-        if (renderer.pattern != Pattern.SOLID) {
+        if (renderer.shader != null) {
             sparkleDistance += hypot(x - lastX, y - lastY)
             while (sparkleDistance > unit * 3f) {
                 sparkleDistance -= unit * 3f
@@ -240,25 +275,45 @@ class PaintView(context: Context) : View(context) {
         lastY = y
     }
 
+    private fun stampRadius(): Float = STAMP_SIZES[sizeLevel] * unit / 2f
+
+    /** Places a whole stamp; near the edge it moves inwards, so it is never cut off. */
+    private fun placeStamp(x: Float, y: Float) {
+        val b = bitmap ?: return
+        val radius = stampRadius()
+        val cx = x.coerceIn(radius, max(radius, b.width - radius))
+        val cy = y.coerceIn(radius, max(radius, b.height - radius))
+        strokeCanvas?.let { renderer.stamp(it, stamp.shape, cx, cy, radius) }
+        lastX = x
+        lastY = y
+        repeat(5) { addSparkle(cx, cy, radius * 3f) }
+    }
+
     private fun finishStroke() {
-        strokeCanvas?.let { renderer.end(it) }
+        if (tool != Tool.STAMP) strokeCanvas?.let { renderer.end(it) }
         pushUndo()
         commitStrokeLayer()
         activePointer = NO_POINTER
         invalidate()
     }
 
-    /** Copies the stroke layer into the drawing, limited to the mask if one is active. */
+    /** Copies the stroke layer into the drawing, limited to the mask if one is active, and records its ids. */
     private fun commitStrokeLayer() {
         val layer = strokeLayer ?: return
         val m = mask
         if (masked && m != null) strokeCanvas?.drawBitmap(m, 0f, 0f, maskPaint)
         bitmapCanvas?.drawBitmap(layer, 0f, 0f, null)
+
+        val pixels = scratch ?: return
+        val idMap = ids ?: return
+        layer.getPixels(pixels, 0, layer.width, 0, 0, layer.width, layer.height)
+        val id = paintId()
+        for (p in pixels.indices) if (pixels[p] ushr 24 >= 128) idMap[p] = id
     }
 
     /**
      * Loads the area under the finger into [mask], so the inside pen cannot paint over the lines.
-     * In a picture the area is bounded by the outline; on the empty canvas by color changes,
+     * In a picture the area is bounded by the outline; on the empty canvas by what was painted,
      * so the lines the child painted act as borders. Returns false if there is no area.
      */
     private fun prepareInsideMask(x: Int, y: Int): Boolean {
@@ -272,11 +327,9 @@ class PaintView(context: Context) : View(context) {
             val start = nearestOpenPixel(cx, cy) ?: return false
             val cached = maskRegion
             if (maskFromOutlineOnly && cached != null && cached.contains(start)) return true
-            loadMask(floodRegion(start, null), IntArray(w * h), fromOutlineOnly = true)
+            loadMask(floodRegion(start, false), fromOutlineOnly = true)
         } else {
-            val pixels = IntArray(w * h)
-            b.getPixels(pixels, 0, w, 0, 0, w, h)
-            loadMask(floodRegion(cy * w + cx, pixels), pixels, fromOutlineOnly = false)
+            loadMask(floodRegion(cy * w + cx, true), fromOutlineOnly = false)
         }
         return true
     }
@@ -302,71 +355,71 @@ class PaintView(context: Context) : View(context) {
         return null
     }
 
-    /** Writes the region into [mask]; [scratch] is overwritten. */
-    private fun loadMask(region: Region, scratch: IntArray, fromOutlineOnly: Boolean) {
+    private fun loadMask(region: Region, fromOutlineOnly: Boolean) {
         val m = mask ?: return
-        for (p in scratch.indices) scratch[p] = if (region.contains(p)) Color.BLACK else Color.TRANSPARENT
-        m.setPixels(scratch, 0, m.width, 0, 0, m.width, m.height)
+        val pixels = scratch ?: return
+        for (p in pixels.indices) pixels[p] = if (region.contains(p)) Color.BLACK else Color.TRANSPARENT
+        m.setPixels(pixels, 0, m.width, 0, 0, m.width, m.height)
         maskRegion = region
         maskFromOutlineOnly = fromOutlineOnly
     }
 
-    /** Fills the area around the given bitmap pixel with the current color or pattern. */
+    /** Fills the area around the given bitmap pixel with the current color or wallpaper. */
     private fun fill(x: Int, y: Int) {
         val b = bitmap ?: return
+        val idMap = ids ?: return
+        val pixels = scratch ?: return
         val w = b.width
         val h = b.height
         if (x !in 0 until w || y !in 0 until h) return
         val start = y * w + x
         if (wall?.get(start) == true) return
+        val id = paintId()
+        if (idMap[start] == id) return
 
-        val pixels = IntArray(w * h)
+        val region = floodRegion(start, true)
         b.getPixels(pixels, 0, w, 0, 0, w, h)
-
-        if (pattern == Pattern.SOLID) {
+        val pattern = wallpaper
+        if (pattern == null) {
             val fillColor = color or 0xFF000000.toInt()
-            if (pixels[start] == fillColor) return
-            val region = floodRegion(start, pixels)
             for (p in pixels.indices) if (region.contains(p)) pixels[p] = fillColor
-            pushUndo()
-            b.setPixels(pixels, 0, w, 0, 0, w, h)
         } else {
-            val region = floodRegion(start, pixels)
-            loadMask(region, pixels, fromOutlineOnly = false)
-            configureRenderer()
-            renderer.width = max(renderer.width, unit * 2f)
-            strokeLayer?.eraseColor(Color.TRANSPARENT)
+            // Every pixel takes its piece of the wallpaper, so the pattern lines up everywhere.
+            val tile = tileFor(pattern)
+            val size = tile.width
+            val tilePixels = IntArray(size * size)
+            tile.getPixels(tilePixels, 0, size, 0, 0, size, size)
             val r = region.bounds
-            strokeCanvas?.let {
-                renderer.fillArea(it, r.left.toFloat(), r.top.toFloat(), r.right.toFloat(), r.bottom.toFloat())
+            for (py in r.top until r.bottom) {
+                val row = (py % size) * size
+                for (px in r.left until r.right) {
+                    val p = py * w + px
+                    if (region.contains(p)) pixels[p] = tilePixels[row + px % size]
+                }
             }
-            pushUndo()
-            masked = true
-            commitStrokeLayer()
-            masked = false
             repeat(24) { addSparkle(x.toFloat(), y.toFloat(), unit * 30f) }
         }
+        pushUndo()
+        b.setPixels(pixels, 0, w, 0, 0, w, h)
+        for (p in idMap.indices) if (region.contains(p)) idMap[p] = id
         invalidate()
     }
 
     /**
-     * The connected area around [start]: pixels off the outline and, if [pixels] is given,
-     * close to the start color. The outline pixels bordering the area belong to it too, so
+     * The connected area around [start]: pixels off the outline and, if [byPaint], with the
+     * same paint id as the start. The outline pixels bordering the area belong to it too, so
      * painting it leaves no white fringe at the soft edge of the lines.
      */
-    private fun floodRegion(start: Int, pixels: IntArray?): Region {
+    private fun floodRegion(start: Int, byPaint: Boolean): Region {
         val b = bitmap!!
         val w = b.width
         val h = b.height
         val walls = wall
+        val idMap = if (byPaint) ids else null
+        val target = idMap?.get(start) ?: 0
         val state = ByteArray(w * h)
         val stack = IntArray(w * h)
         var size = 0
-
-        val target = pixels?.get(start) ?: 0
-        val targetR = Color.red(target)
-        val targetG = Color.green(target)
-        val targetB = Color.blue(target)
 
         var minX = w
         var minY = h
@@ -389,13 +442,9 @@ class PaintView(context: Context) : View(context) {
                 include(p)
                 return
             }
-            if (pixels != null) {
-                val c = pixels[p]
-                val difference = abs(Color.red(c) - targetR) + abs(Color.green(c) - targetG) + abs(Color.blue(c) - targetB)
-                if (difference > FILL_TOLERANCE) {
-                    state[p] = OUTSIDE
-                    return
-                }
+            if (idMap != null && idMap[p] != target) {
+                state[p] = OUTSIDE
+                return
             }
             include(p)
             stack[size++] = p
@@ -416,6 +465,13 @@ class PaintView(context: Context) : View(context) {
     private class Region(private val state: ByteArray, val bounds: Rect) {
         fun contains(p: Int) = state[p] == INSIDE
     }
+
+    /** The wallpaper tile is about a third of the canvas, so the pattern is easy to see. */
+    private fun tileFor(wallpaper: Wallpaper): Bitmap =
+        tiles.getOrPut(wallpaper) { wallpaper.tile((unit * 30f).roundToInt().coerceAtLeast(16)) }
+
+    private fun shaderFor(wallpaper: Wallpaper): Shader =
+        shaders.getOrPut(wallpaper) { BitmapShader(tileFor(wallpaper), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT) }
 
     private class Sparkle(
         val x: Float, val y: Float, val vx: Float, val vy: Float,
@@ -455,22 +511,27 @@ class PaintView(context: Context) : View(context) {
         if (sparkles.isNotEmpty()) postInvalidateOnAnimation()
     }
 
+    private class Snapshot(val pixels: Bitmap, val ids: IntArray)
+
     private fun pushUndo() {
         val b = bitmap ?: return
-        undoStack.addLast(b.copy(Bitmap.Config.ARGB_8888, false))
-        if (undoStack.size > MAX_UNDO) undoStack.removeFirst().recycle()
+        val idMap = ids ?: return
+        undoStack.addLast(Snapshot(b.copy(Bitmap.Config.ARGB_8888, false), idMap.copyOf()))
+        if (undoStack.size > MAX_UNDO) undoStack.removeFirst().pixels.recycle()
     }
 
     fun undo() {
         val previous = undoStack.removeLastOrNull() ?: return
-        bitmapCanvas?.drawBitmap(previous, 0f, 0f, null)
-        previous.recycle()
+        bitmapCanvas?.drawBitmap(previous.pixels, 0f, 0f, null)
+        previous.pixels.recycle()
+        ids = previous.ids
         invalidate()
     }
 
     fun clear() {
         pushUndo()
         bitmapCanvas?.drawColor(Color.WHITE)
+        ids?.fill(WHITE_ID)
         invalidate()
     }
 
@@ -482,17 +543,25 @@ class PaintView(context: Context) : View(context) {
         return result
     }
 
-    private companion object {
-        const val NO_POINTER = -1
-        const val PICTURE_SIZE = 1200
-        const val MAX_CANVAS_SIZE = 1600
-        const val MAX_UNDO = 6
-        const val FILL_TOLERANCE = 48
-        const val MAX_SPARKLES = 80
-        const val SPARKLE_LIFE = 700L
+    companion object {
+        /** Pen widths in hundredths of the canvas: thin, medium, thick. */
+        val PEN_SIZES = floatArrayOf(1.3f, 3f, 6f)
 
-        const val UNVISITED: Byte = 0
-        const val INSIDE: Byte = 1
-        const val OUTSIDE: Byte = 2
+        /** Stamp diameters in hundredths of the canvas: small, medium, large. */
+        val STAMP_SIZES = floatArrayOf(8f, 14f, 22f)
+
+        private const val NO_POINTER = -1
+        private const val PICTURE_SIZE = 1200
+        private const val MAX_CANVAS_SIZE = 1600
+        private const val MAX_UNDO = 6
+        private const val MAX_SPARKLES = 80
+        private const val SPARKLE_LIFE = 700L
+
+        /** Paint id of untouched or erased paper. Wallpapers use small ids that no opaque color has. */
+        private const val WHITE_ID = -1 // 0xFFFFFFFF
+
+        private const val UNVISITED: Byte = 0
+        private const val INSIDE: Byte = 1
+        private const val OUTSIDE: Byte = 2
     }
 }

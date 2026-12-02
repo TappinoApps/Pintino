@@ -17,6 +17,7 @@ import android.graphics.RadialGradient
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
+import android.graphics.SweepGradient
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
@@ -167,19 +168,36 @@ class GlowButton(
 }
 
 /**
- * One row of round, glowing color swatches; the chosen one gets a white ring and grows a little.
+ * Round, glowing color swatches; the chosen one gets a white ring and grows a little.
+ * With [columns] = 0 they form one row (the palette above the board), otherwise a grid
+ * filling the given width. With [onMore], a last swatch with a rainbow edge opens more colors;
+ * once a [custom] color has been chosen there, that swatch shows it.
  * Drawn as a single view so the glows can overlap their neighbors.
  */
-class PaletteView(context: Context, private val colors: IntArray, private val onPick: (Int) -> Unit) : View(context) {
+class PaletteView(
+    context: Context,
+    private val colors: IntArray,
+    private val columns: Int = 0,
+    private val onMore: (() -> Unit)? = null,
+    private val onPick: (Int) -> Unit,
+) : View(context) {
 
-    var selected = colors[0]
+    /** The highlighted color, or null when none is (e.g. while a wallpaper is chosen). */
+    var selected: Int? = null
         set(value) {
             field = value
             invalidate()
         }
 
-    private val cell = context.dp(50)
-    private val radius = context.dp(20).toFloat()
+    var custom: Int? = null
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    private val count = colors.size + if (onMore != null) 1 else 0
+    private val rowCell = context.dp(50).toFloat()
+    private var cell = rowCell
     private val ring = context.dp(3).toFloat()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -187,55 +205,124 @@ class PaletteView(context: Context, private val colors: IntArray, private val on
         strokeWidth = context.dp(1).toFloat()
         color = 0x26FFFFFF
     }
+    private val plus = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        color = Sky.SURFACE
+    }
+    private val rainbow = IntArray(7) { StrokeRenderer.rainbow(it / 6f) }
 
     init {
         isClickable = true
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        setMeasuredDimension(
-            colors.size * cell + paddingLeft + paddingRight,
-            getDefaultSize(suggestedMinimumHeight, heightMeasureSpec),
-        )
+        if (columns == 0) {
+            cell = rowCell
+            setMeasuredDimension(
+                (count * cell).toInt() + paddingLeft + paddingRight,
+                getDefaultSize(suggestedMinimumHeight, heightMeasureSpec),
+            )
+        } else {
+            val width = MeasureSpec.getSize(widthMeasureSpec)
+            cell = (width - paddingLeft - paddingRight) / columns.toFloat()
+            val rows = (count + columns - 1) / columns
+            setMeasuredDimension(width, (rows * cell).toInt() + paddingTop + paddingBottom)
+        }
     }
 
     override fun onDraw(canvas: Canvas) {
-        val cy = height / 2f
-        val start = start()
-        colors.forEachIndexed { i, color ->
-            val cx = start + cell * (i + 0.5f)
-            if (color == selected) {
-                val r = radius * 1.12f
-                paint.color = Color.WHITE
-                paint.setShadowLayer(context.dp(10).toFloat(), 0f, 0f, glowColor(color, 0.9f))
-                canvas.drawCircle(cx, cy, r + 2 * ring, paint)
-                paint.clearShadowLayer()
-                paint.color = Sky.BG
-                canvas.drawCircle(cx, cy, r + ring, paint)
-                paint.color = color
-                canvas.drawCircle(cx, cy, r, paint)
-                canvas.drawCircle(cx, cy, r, edge)
+        val radius = cell * 0.4f
+        for (i in 0 until count) {
+            val cx = centerX(i)
+            val cy = centerY(i)
+            if (i < colors.size) {
+                swatch(canvas, cx, cy, radius, colors[i], colors[i] == selected)
             } else {
-                paint.color = color
-                paint.setShadowLayer(context.dp(10).toFloat(), 0f, 0f, glowColor(color, 0.7f))
-                canvas.drawCircle(cx, cy, radius, paint)
-                paint.clearShadowLayer()
-                canvas.drawCircle(cx, cy, radius, edge)
+                moreSwatch(canvas, cx, cy, radius)
             }
+        }
+    }
+
+    private fun swatch(canvas: Canvas, cx: Float, cy: Float, radius: Float, color: Int, chosen: Boolean) {
+        if (chosen) {
+            val r = radius * 1.12f
+            paint.color = Color.WHITE
+            paint.setShadowLayer(context.dp(10).toFloat(), 0f, 0f, glowColor(color, 0.9f))
+            canvas.drawCircle(cx, cy, r + 2 * ring, paint)
+            paint.clearShadowLayer()
+            paint.color = Sky.BG
+            canvas.drawCircle(cx, cy, r + ring, paint)
+            paint.color = color
+            canvas.drawCircle(cx, cy, r, paint)
+            canvas.drawCircle(cx, cy, r, edge)
+        } else {
+            paint.color = color
+            paint.setShadowLayer(context.dp(10).toFloat(), 0f, 0f, glowColor(color, 0.7f))
+            canvas.drawCircle(cx, cy, radius, paint)
+            paint.clearShadowLayer()
+            canvas.drawCircle(cx, cy, radius, edge)
+        }
+    }
+
+    /** A rainbow disc with a plus, or the custom color in a rainbow ring. */
+    private fun moreSwatch(canvas: Canvas, cx: Float, cy: Float, radius: Float) {
+        val color = custom
+        val chosen = color != null && color == selected
+        val r = if (chosen) radius * 1.12f else radius
+        if (chosen) {
+            paint.color = Color.WHITE
+            paint.setShadowLayer(context.dp(10).toFloat(), 0f, 0f, glowColor(color!!, 0.9f))
+            canvas.drawCircle(cx, cy, r + 2 * ring, paint)
+            paint.clearShadowLayer()
+            paint.color = Sky.BG
+            canvas.drawCircle(cx, cy, r + ring, paint)
+        }
+        paint.shader = SweepGradient(cx, cy, rainbow, null)
+        canvas.drawCircle(cx, cy, r, paint)
+        paint.shader = null
+        if (color != null) {
+            paint.color = Sky.BG
+            canvas.drawCircle(cx, cy, r * 0.68f, paint)
+            paint.color = color
+            canvas.drawCircle(cx, cy, r * 0.6f, paint)
+        } else {
+            paint.color = Color.WHITE
+            canvas.drawCircle(cx, cy, r * 0.5f, paint)
+            plus.strokeWidth = r * 0.14f
+            val arm = r * 0.26f
+            canvas.drawLine(cx - arm, cy, cx + arm, cy, plus)
+            canvas.drawLine(cx, cy - arm, cx, cy + arm, plus)
         }
     }
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (event.actionMasked == MotionEvent.ACTION_UP) {
-            val offset = event.x - start()
-            if (offset >= 0f) colors.getOrNull((offset / cell).toInt())?.let(onPick)
+        if (event.actionMasked == MotionEvent.ACTION_UP) indexAt(event.x, event.y)?.let { i ->
+            if (i < colors.size) onPick(colors[i]) else onMore?.invoke()
         }
         return super.onTouchEvent(event)
     }
 
-    /** Where the first swatch begins; the row is centered when the screen is wider than it. */
-    private fun start(): Float = maxOf(paddingLeft.toFloat(), (width - colors.size * cell) / 2f)
+    private fun indexAt(x: Float, y: Float): Int? {
+        if (columns == 0) {
+            val offset = x - start()
+            return if (offset >= 0f) (offset / cell).toInt().takeIf { it < count } else null
+        }
+        val col = ((x - paddingLeft) / cell).toInt()
+        val row = ((y - paddingTop) / cell).toInt()
+        if (x < paddingLeft || y < paddingTop || col >= columns) return null
+        return (row * columns + col).takeIf { it < count }
+    }
+
+    private fun centerX(i: Int): Float =
+        if (columns == 0) start() + cell * (i + 0.5f) else paddingLeft + cell * (i % columns + 0.5f)
+
+    private fun centerY(i: Int): Float =
+        if (columns == 0) height / 2f else paddingTop + cell * (i / columns + 0.5f)
+
+    /** Where the first swatch of the row begins; it is centered when the screen is wider than it. */
+    private fun start(): Float = maxOf(paddingLeft.toFloat(), (width - count * cell) / 2f)
 
     /** Black would not glow on the night sky, so dark colors get a soft light glow instead. */
     private fun glowColor(color: Int, alpha: Float): Int =

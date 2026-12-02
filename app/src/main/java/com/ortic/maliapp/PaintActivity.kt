@@ -1,20 +1,26 @@
 package com.ortic.maliapp
 
 import android.app.Activity
+import android.app.Dialog
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Shader
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
+import android.view.Window
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
@@ -22,6 +28,8 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import kotlin.concurrent.thread
+import kotlin.math.min
+import kotlin.math.roundToInt
 
 /** The painting screen, used both for coloring a picture and for the empty canvas. */
 class PaintActivity : Activity() {
@@ -30,9 +38,12 @@ class PaintActivity : Activity() {
     private lateinit var titleView: TextView
     private val toolButtons = mutableMapOf<Tool, GlowButton>()
     private lateinit var palette: PaletteView
-    private val sizeButtons = mutableMapOf<Float, GlowButton>()
-    private val patternButtons = mutableMapOf<Pattern, GlowButton>()
-    private val patternPreviews = mutableListOf<PatternPreview>()
+    private lateinit var wallpaperButton: GlowButton
+    private lateinit var wallpaperPreview: WallpaperPreview
+    private lateinit var stampButton: GlowButton
+    private lateinit var stampPreview: StampPreview
+    private val sizeButtons = mutableListOf<GlowButton>()
+    private val sizeIcons = mutableListOf<SizeIcon>()
 
     /** The inside pen for pictures; on the empty canvas the plain pen, as the child draws its own lines. */
     private var defaultPen = Tool.INSIDE_PEN
@@ -44,15 +55,15 @@ class PaintActivity : Activity() {
         val picture = intent.getIntExtra(EXTRA_PICTURE, 0)
         paintView = PaintView(this).apply { pictureRes = picture }
 
-        // Top to bottom: actions, colors, the board, sizes and patterns, and the floating tool dock.
+        // Top to bottom: actions, colors with wallpapers and stamps, the board, sizes, and the floating tool dock.
         val column = MaxWidthColumn(this, dp(820)).apply {
             noClipping()
             setPadding(0, dp(6), 0, dp(12))
         }
         column.addView(createTopBar(if (picture != 0) R.string.color_pictures else R.string.free_paint))
-        column.addView(createPalette(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(72)))
+        column.addView(createPaints(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(72)))
         column.addView(Stage(this, paintView), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-        column.addView(createOptions(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+        column.addView(createSizes(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(4)
             bottomMargin = dp(12)
         })
@@ -72,9 +83,8 @@ class PaintActivity : Activity() {
 
         defaultPen = if (picture != 0) Tool.INSIDE_PEN else Tool.PEN
         selectTool(defaultPen)
-        selectSize(SIZES[1])
-        selectPattern(Pattern.SOLID)
-        selectColor(if (picture != 0) COLORS[4] else COLORS[0])
+        selectSize(1)
+        selectColor(if (picture != 0) COLORS[0] else Color.BLACK)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -122,50 +132,65 @@ class PaintActivity : Activity() {
         return bar
     }
 
-    /** One row of glowing swatches; it scrolls sideways where the screen is too narrow for all of them. */
-    private fun createPalette(): View {
-        palette = PaletteView(this, COLORS) { selectColor(it) }.apply {
-            setPadding(dp(10), 0, dp(10), 0)
+    /**
+     * The basic colors with a swatch for more colors (scrolling sideways where the screen is
+     * too narrow), then the wallpaper and the stamp button, which always stay visible.
+     */
+    private fun createPaints(): View {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            noClipping()
         }
-        return HorizontalScrollView(this).apply {
+        palette = PaletteView(this, COLORS, onMore = ::showMoreColors, onPick = ::selectColor).apply {
+            setPadding(dp(10), 0, dp(10), 0)
+            contentDescription = getString(R.string.more_colors)
+        }
+        val scroller = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
+            isHorizontalFadingEdgeEnabled = true
+            setFadingEdgeLength(dp(24))
             overScrollMode = View.OVER_SCROLL_NEVER
             isFillViewport = true
             addView(palette, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.MATCH_PARENT))
         }
+        // The row lets the buttons glow beyond their bounds, but the scrolled swatches must stay in their own space.
+        row.addView(FrameLayout(this).apply { addView(scroller) }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+
+        wallpaperPreview = WallpaperPreview(this)
+        wallpaperButton = GlowButton(this, wallpaperPreview, 0.74f, cornerRadius = dp(16).toFloat()).apply {
+            contentDescription = getString(R.string.wallpapers)
+            setOnClickListener { showWallpapers() }
+        }
+        stampPreview = StampPreview(this)
+        stampButton = GlowButton(this, stampPreview, 0.74f, cornerRadius = dp(16).toFloat()).apply {
+            contentDescription = getString(R.string.stamps)
+            setOnClickListener { showStamps() }
+        }
+        for (button in listOf(wallpaperButton, stampButton)) {
+            row.addView(button, LinearLayout.LayoutParams(dp(58), dp(58)).apply { marginStart = dp(4) })
+        }
+        return row
     }
 
-    /** Pen sizes and patterns in one row; the buttons shrink a little on narrow phones. */
-    private fun createOptions(): View {
+    /** Thin, medium and thick, or small, medium and large stamps while stamping. */
+    private fun createSizes(): View {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             noClipping()
         }
-        fun add(button: GlowButton) = row.addView(button, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-            marginStart = dp(3)
-            marginEnd = dp(3)
-        })
-
-        SIZES.forEachIndexed { i, size ->
-            val dot = View(this).apply { background = oval(Sky.INK) }
-            val button = GlowButton(this, dot, DOT_RATIOS[i], fill = Sky.SURFACE, maxSize = dp(46)).apply {
-                contentDescription = getString(SIZE_NAMES[i])
-                setOnClickListener { selectSize(size) }
+        for (level in 0..2) {
+            val icon = SizeIcon(this, level)
+            val button = GlowButton(this, icon, 0.8f, fill = Sky.SURFACE).apply {
+                setOnClickListener { selectSize(level) }
             }
-            sizeButtons[size] = button
-            add(button)
-        }
-        row.addView(View(this), LinearLayout.LayoutParams(dp(8), 1))
-        for (pattern in Pattern.entries) {
-            val preview = PatternPreview(this, pattern)
-            patternPreviews += preview
-            val button = GlowButton(this, preview, 0.8f, cornerRadius = dp(12).toFloat(), maxSize = dp(46)).apply {
-                contentDescription = getString(PATTERN_NAMES.getValue(pattern))
-                setOnClickListener { selectPattern(pattern) }
-            }
-            patternButtons[pattern] = button
-            add(button)
+            sizeIcons += icon
+            sizeButtons += button
+            row.addView(button, LinearLayout.LayoutParams(dp(50), dp(50)).apply {
+                marginStart = dp(6)
+                marginEnd = dp(6)
+            })
         }
         return row
     }
@@ -202,26 +227,131 @@ class PaintActivity : Activity() {
     private fun selectTool(tool: Tool) {
         paintView.tool = tool
         for ((t, button) in toolButtons) button.on = t == tool
+        stampButton.on = tool == Tool.STAMP
+        for (icon in sizeIcons) icon.stamp = if (tool == Tool.STAMP) paintView.stamp else null
+        val names = if (tool == Tool.STAMP) STAMP_SIZE_NAMES else PEN_SIZE_NAMES
+        sizeButtons.forEachIndexed { i, button -> button.contentDescription = getString(names[i]) }
     }
 
-    private fun selectSize(size: Float) {
-        paintView.thickness = size
-        for ((s, button) in sizeButtons) button.on = s == size
-    }
-
-    private fun selectPattern(pattern: Pattern) {
-        paintView.pattern = pattern
-        for ((p, button) in patternButtons) button.on = p == pattern
-        // The eraser has no pattern, so picking one means the user wants to paint again.
-        if (paintView.tool == Tool.ERASER) selectTool(defaultPen)
+    private fun selectSize(level: Int) {
+        paintView.sizeLevel = level
+        sizeButtons.forEachIndexed { i, button -> button.on = i == level }
     }
 
     private fun selectColor(color: Int) {
         paintView.color = color
+        paintView.wallpaper = null
         palette.selected = color
-        for (preview in patternPreviews) preview.color = color
+        wallpaperButton.on = false
+        stampPreview.paint(color, null)
         // The eraser has no color, so picking one means the user wants to paint again.
         if (paintView.tool == Tool.ERASER) selectTool(defaultPen)
+    }
+
+    private fun selectWallpaper(wallpaper: Wallpaper) {
+        paintView.wallpaper = wallpaper
+        palette.selected = null
+        wallpaperPreview.wallpaper = wallpaper
+        wallpaperButton.on = true
+        stampPreview.paint(paintView.color, wallpaper)
+        if (paintView.tool == Tool.ERASER) selectTool(defaultPen)
+    }
+
+    private fun selectStamp(stamp: Stamp) {
+        paintView.stamp = stamp
+        stampPreview.stamp = stamp
+        selectTool(Tool.STAMP)
+    }
+
+    private fun showMoreColors() {
+        showMenu(R.string.more_colors, maxWidth = dp(560)) { dialog ->
+            PaletteView(this, MORE_COLORS, columns = 10) { color ->
+                if (color !in COLORS) palette.custom = color
+                selectColor(color)
+                dialog.dismiss()
+            }.apply { selected = paintView.color.takeIf { paintView.wallpaper == null } }
+        }
+    }
+
+    private fun showWallpapers() {
+        showMenu(R.string.wallpapers, maxWidth = dp(420)) { dialog ->
+            choiceGrid(Wallpaper.entries, columns = 3) { wallpaper ->
+                GlowButton(this, WallpaperPreview(this).apply { this.wallpaper = wallpaper }, 0.82f, cornerRadius = dp(20).toFloat()).apply {
+                    on = paintView.wallpaper == wallpaper
+                    contentDescription = getString(wallpaper.title)
+                    setOnClickListener {
+                        selectWallpaper(wallpaper)
+                        dialog.dismiss()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun showStamps() {
+        showMenu(R.string.stamps, maxWidth = dp(440)) { dialog ->
+            choiceGrid(Stamp.entries, columns = 4) { stamp ->
+                val preview = StampPreview(this).apply {
+                    this.stamp = stamp
+                    paint(paintView.color, paintView.wallpaper)
+                }
+                GlowButton(this, preview, 0.82f, cornerRadius = dp(20).toFloat()).apply {
+                    on = paintView.tool == Tool.STAMP && paintView.stamp == stamp
+                    contentDescription = getString(stamp.title)
+                    setOnClickListener {
+                        selectStamp(stamp)
+                        dialog.dismiss()
+                    }
+                }
+            }
+        }
+    }
+
+    /** A small floating card with a title; tapping beside it or going back closes it. */
+    private fun showMenu(title: Int, maxWidth: Int, content: (Dialog) -> View) {
+        val dialog = Dialog(this).apply { requestWindowFeature(Window.FEATURE_NO_TITLE) }
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = roundedBackground(Sky.SURFACE, 28)
+            noClipping()
+            setPadding(dp(14), dp(14), dp(14), dp(16))
+        }
+        card.addView(TextView(this).apply {
+            setText(title)
+            textSize = 20f
+            typeface = Sky.HEAVY
+            setTextColor(Sky.INK)
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, dp(10))
+        })
+        card.addView(content(dialog), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        dialog.setContentView(card)
+        dialog.setCanceledOnTouchOutside(true)
+        dialog.show()
+        dialog.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setLayout(min(resources.displayMetrics.widthPixels - dp(24), maxWidth), ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
+    }
+
+    private fun <T> choiceGrid(items: List<T>, columns: Int, cell: (T) -> View): View {
+        val grid = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            noClipping()
+        }
+        items.chunked(columns).forEach { rowItems ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                noClipping()
+            }
+            for (i in 0 until columns) {
+                row.addView(rowItems.getOrNull(i)?.let(cell) ?: View(this), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    setMargins(dp(3), dp(3), dp(3), dp(3))
+                })
+            }
+            grid.addView(row)
+        }
+        return grid
     }
 
     /** Stores the picture as PNG in the device gallery (Pictures/Maliapp). */
@@ -254,76 +384,131 @@ class PaintActivity : Activity() {
     companion object {
         const val EXTRA_PICTURE = "picture"
 
-        /** Pen widths in hundredths of the canvas: thin, medium, thick. */
-        private val SIZES = floatArrayOf(1.3f, 3f, 6f)
-        /** Dot diameter on the size buttons, relative to the button. */
-        private val DOT_RATIOS = floatArrayOf(8f / 46f, 15f / 46f, 24f / 46f)
-        private val SIZE_NAMES = intArrayOf(R.string.size_thin, R.string.size_medium, R.string.size_thick)
+        private val PEN_SIZE_NAMES = intArrayOf(R.string.size_thin, R.string.size_medium, R.string.size_thick)
+        private val STAMP_SIZE_NAMES = intArrayOf(R.string.size_small, R.string.size_medium, R.string.size_large)
 
-        private val PATTERN_NAMES = mapOf(
-            Pattern.SOLID to R.string.pattern_solid,
-            Pattern.RAINBOW to R.string.pattern_rainbow,
-            Pattern.DOTS to R.string.pattern_dots,
-            Pattern.STARS to R.string.pattern_stars,
-            Pattern.HEARTS to R.string.pattern_hearts,
-        )
-
+        /** The basic colors above the board. */
         private val COLORS = intArrayOf(
-            0xFF000000.toInt(), // black
-            0xFF9E9E9E.toInt(), // grey
-            0xFFFFFFFF.toInt(), // white
-            0xFF795548.toInt(), // brown
             0xFFE53935.toInt(), // red
             0xFFFB8C00.toInt(), // orange
             0xFFFDD835.toInt(), // yellow
-            0xFFFFCCBC.toInt(), // peach
-            0xFF9CCC65.toInt(), // light green
+            0xFF8BC34A.toInt(), // light green
             0xFF2E7D32.toInt(), // dark green
-            0xFF26C6DA.toInt(), // turquoise
-            0xFF81D4FA.toInt(), // light blue
-            0xFF1E88E5.toInt(), // blue
-            0xFF3949AB.toInt(), // indigo
+            0xFF4FC3F7.toInt(), // light blue
+            0xFF1E4DB7.toInt(), // dark blue
             0xFF8E24AA.toInt(), // purple
-            0xFFF06292.toInt(), // pink
+            0xFF000000.toInt(), // black
+            0xFFFFFFFF.toInt(), // white
         )
+
+        /** More colors: ten color families from light to dark, skin and brown tones, and greys. */
+        private val MORE_COLORS = longArrayOf(
+            // red, pink, purple, indigo, blue, cyan, green, lime, yellow, orange
+            0xFFFFCDD2, 0xFFF8BBD0, 0xFFE1BEE7, 0xFFC5CAE9, 0xFFBBDEFB, 0xFFB2EBF2, 0xFFC8E6C9, 0xFFF0F4C3, 0xFFFFF9C4, 0xFFFFE0B2,
+            0xFFE57373, 0xFFF06292, 0xFFBA68C8, 0xFF7986CB, 0xFF64B5F6, 0xFF4DD0E1, 0xFF81C784, 0xFFDCE775, 0xFFFFF176, 0xFFFFB74D,
+            0xFFF44336, 0xFFE91E63, 0xFF9C27B0, 0xFF3F51B5, 0xFF2196F3, 0xFF00BCD4, 0xFF4CAF50, 0xFFCDDC39, 0xFFFFEB3B, 0xFFFF9800,
+            0xFFD32F2F, 0xFFC2185B, 0xFF7B1FA2, 0xFF303F9F, 0xFF1976D2, 0xFF0097A7, 0xFF388E3C, 0xFFAFB42B, 0xFFFBC02D, 0xFFF57C00,
+            0xFFB71C1C, 0xFF880E4F, 0xFF4A148C, 0xFF1A237E, 0xFF0D47A1, 0xFF006064, 0xFF1B5E20, 0xFF827717, 0xFFF57F17, 0xFFE65100,
+            // skin tones and browns
+            0xFFFFE5D0, 0xFFFAD0B0, 0xFFF1B98C, 0xFFDDA06E, 0xFFC08250, 0xFFA0663A, 0xFF7E4A2A, 0xFF5D3420, 0xFF795548, 0xFF4E342E,
+            // greys from white to black
+            0xFFFFFFFF, 0xFFF5F5F5, 0xFFE0E0E0, 0xFFBDBDBD, 0xFF9E9E9E, 0xFF757575, 0xFF616161, 0xFF424242, 0xFF212121, 0xFF000000,
+        ).map { it.toInt() }.toIntArray()
     }
 }
 
-/** A short wavy stroke showing what a pattern looks like in the current color. */
-class PatternPreview(context: Context, private val pattern: Pattern) : View(context) {
+/** A rounded square showing a piece of a wallpaper. */
+class WallpaperPreview(context: Context) : View(context) {
 
-    var color = Color.BLACK
+    var wallpaper = Wallpaper.RAINBOW
+        set(value) {
+            field = value
+            shader = null
+            invalidate()
+        }
+
+    private var shader: Shader? = null
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        shader = null
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        if (width == 0) return
+        val s = shader ?: BitmapShader(wallpaper.tile((width * 0.9f).roundToInt().coerceAtLeast(8)), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
+        shader = s
+        paint.shader = s
+        val radius = width * 0.24f
+        canvas.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), radius, radius, paint)
+    }
+}
+
+/** A stamp on a little piece of paper, in the color or wallpaper it will be stamped with. */
+class StampPreview(context: Context) : View(context) {
+
+    var stamp = Stamp.STAR
         set(value) {
             field = value
             invalidate()
         }
 
+    private var color = Color.BLACK
+    private var wallpaper: Wallpaper? = null
+    private var shader: Shader? = null
     private val renderer = StrokeRenderer()
     private val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
 
+    fun paint(color: Int, wallpaper: Wallpaper?) {
+        this.color = color
+        if (wallpaper != this.wallpaper) shader = null
+        this.wallpaper = wallpaper
+        invalidate()
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        shader = null
+    }
+
     override fun onDraw(canvas: Canvas) {
         val w = width.toFloat()
-        val h = height.toFloat()
-        if (w == 0f || h == 0f) return
-        // A little piece of paper, so every color shows the way it will look on the board.
-        val radius = h * 0.22f
-        canvas.drawRoundRect(0f, 0f, w, h, radius, radius, cardPaint)
-        renderer.pattern = pattern
+        if (w == 0f) return
+        val radius = w * 0.24f
+        canvas.drawRoundRect(0f, 0f, w, height.toFloat(), radius, radius, cardPaint)
         // White would vanish on the white card, so it is shown as light grey.
         renderer.color = if (color == Color.WHITE) 0xFFCFD8DC.toInt() else color
-        renderer.width = h * 0.15f
-        renderer.rainbowLength = w * 0.7f
-
-        val left = w * 0.22f
-        val right = w * 0.78f
-        val amplitude = h * 0.12f
-        fun yAt(x: Float) = h / 2f - amplitude * kotlin.math.sin((x - left) / (right - left) * 2f * Math.PI).toFloat()
-        renderer.begin(left, yAt(left))
-        var x = left
-        while (x < right) {
-            x = minOf(right, x + 2f)
-            renderer.lineTo(canvas, x, yAt(x))
+        renderer.shader = wallpaper?.let { wp ->
+            shader ?: BitmapShader(wp.tile((w * 0.6f).roundToInt().coerceAtLeast(8)), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
+                .also { shader = it }
         }
-        renderer.end(canvas)
+        renderer.stamp(canvas, stamp.shape, w / 2f, height / 2f, w * 0.36f)
+    }
+}
+
+/** A dot in the size of a pen, or the current stamp in the size it will be stamped. */
+class SizeIcon(context: Context, private val level: Int) : View(context) {
+
+    var stamp: Stamp? = null
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    private val renderer = StrokeRenderer().apply { color = Sky.INK }
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Sky.INK }
+
+    override fun onDraw(canvas: Canvas) {
+        val size = min(width, height).toFloat()
+        val shape = stamp
+        if (shape == null) {
+            canvas.drawCircle(width / 2f, height / 2f, size * DOTS[level] / 2f, paint)
+        } else {
+            renderer.stamp(canvas, shape.shape, width / 2f, height / 2f, size * STAMPS[level] / 2f)
+        }
+    }
+
+    private companion object {
+        val DOTS = floatArrayOf(0.2f, 0.38f, 0.6f)
+        val STAMPS = floatArrayOf(0.42f, 0.66f, 0.95f)
     }
 }

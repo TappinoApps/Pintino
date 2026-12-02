@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
@@ -119,6 +120,10 @@ class PictureSelectActivity : Activity() {
                 textSize = 17f
                 typeface = Sky.BOLD
                 setTextColor(Sky.INK)
+                // Room for two lines on every card, so all cards are the same size;
+                // a one-line title sits in the middle of that room.
+                setLines(2)
+                ellipsize = TextUtils.TruncateAt.END
                 gravity = Gravity.CENTER
                 setPadding(0, dp(8), 0, dp(2))
             })

@@ -7,17 +7,22 @@ A simple Android app for coloring pictures and painting, made for children.
 ## Features
 
 - **Start screen** with two choices: color a picture or paint on an empty canvas.
-- **24 coloring pictures in four topics** (animals, vehicles, nature, houses & fantasy),
-  each ordered from simple to harder. The black outlines always stay on top, so they
-  cannot be painted over.
-- **Tools**: coloring pen, pen, fill bucket, eraser, undo (6 steps), clear, and save.
+- **Coloring pictures in eight topics** (animals, vehicles, nature, houses & fantasy, mandala,
+  Christmas, dinosaurs and people), each ordered from simple to harder. The black outlines always
+  stay on top, so they cannot be painted over.
+- **Tools**: coloring pen, pen, fill bucket, eraser, stamps, undo (6 steps), clear, and save.
   The coloring pen stays inside the area where the stroke starts, so it never paints
   over a line; it is the default tool for pictures. On the empty canvas it treats the
   child's own painted lines as borders.
-- **Three pen sizes** and **five patterns**: plain, rainbow, dots, stars and hearts.
-  Patterns work with both pens and with the fill bucket; while painting with a pattern,
-  little sparkles twinkle around the finger.
-- **16 glowing colors** in one row above the picture; on narrow phones the row scrolls sideways.
+- **Colors** above the board: ten basic colors (red, orange, yellow, light and dark green, light and
+  dark blue, purple, black and white) and a rainbow swatch that opens 70 more colors, skin tones included.
+  On narrow phones the row scrolls sideways.
+- **Wallpapers** (rainbow, glitter, grass, gift wrap, hearts, water, starry sky, leopard, bricks) paint
+  a pattern instead of a color, with every tool. The pattern is fixed to the canvas, so areas fit together
+  evenly, and a wallpapered area can be filled over again with one tap of the fill bucket.
+- **Stamps** (circle, heart, star, flower, butterfly, paw, smiley, fish) in the current color or
+  wallpaper; dragging leaves a trail. Stamps are not cut off at the lines of a picture.
+- **Three sizes** below the board: thin, medium and thick pens, or small, medium and large stamps.
 - **Starry Night look**: a calm deep-blue sky with stars behind every screen, a floating tool dock
   and the picture on a glowing white board.
 - **Save** stores the picture as PNG in the gallery under `Pictures/Maliapp`.
@@ -65,9 +70,11 @@ Plain Kotlin on the Android framework, without external libraries.
 | --- | --- |
 | `app/src/main/java/com/ortic/maliapp/MainActivity.kt` | Start screen |
 | `app/src/main/java/com/ortic/maliapp/PictureSelectActivity.kt` | Topics, then the pictures of one topic |
-| `app/src/main/java/com/ortic/maliapp/PaintActivity.kt` | Paint screen: toolbar, sizes, patterns, palette, saving |
-| `app/src/main/java/com/ortic/maliapp/PaintView.kt` | Drawing surface: strokes, flood fill, coloring-pen mask, sparkles, undo |
-| `app/src/main/java/com/ortic/maliapp/StrokeRenderer.kt` | Draws strokes and pattern fills |
+| `app/src/main/java/com/ortic/maliapp/PaintActivity.kt` | Paint screen: toolbar, colors, wallpaper and stamp menus, sizes, saving |
+| `app/src/main/java/com/ortic/maliapp/PaintView.kt` | Drawing surface: strokes, stamps, flood fill by paint id, coloring-pen mask, sparkles, undo |
+| `app/src/main/java/com/ortic/maliapp/StrokeRenderer.kt` | Draws strokes and stamps in a color or wallpaper |
+| `app/src/main/java/com/ortic/maliapp/Wallpaper.kt` | The wallpaper patterns, drawn as seamless tiles |
+| `app/src/main/java/com/ortic/maliapp/Stamp.kt` | The stamp shapes |
 | `app/src/main/java/com/ortic/maliapp/Ui.kt` | Topics and their pictures |
 | `app/src/main/res/drawable/pic_*.xml` | Coloring pictures |
 | `app/src/main/res/drawable/ic_*.xml` | Icons |
