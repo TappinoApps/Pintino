@@ -13,7 +13,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 
-/** Start screen: choose between coloring a picture and painting on an empty canvas. */
+/** Start screen: color a picture, paint on an empty canvas, color by number, connect the dots or trace. */
 class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -28,10 +28,10 @@ class MainActivity : Activity() {
 
         column.addView(ImageView(this).apply {
             setImageResource(R.drawable.ic_palette)
-        }, LinearLayout.LayoutParams(dp(132), dp(132)))
+        }, LinearLayout.LayoutParams(dp(112), dp(112)))
         column.addView(TextView(this).apply {
             setText(R.string.app_name)
-            textSize = 54f
+            textSize = 50f
             typeface = Sky.HEAVY
             setTextColor(Sky.INK)
             gravity = Gravity.CENTER
@@ -55,6 +55,15 @@ class MainActivity : Activity() {
         column.addView(bigButton(R.drawable.ic_marker, R.string.free_paint, 0xFF6C7CFF.toInt(), 0xFF3FA9FF.toInt()) {
             startActivity(Intent(this, PaintActivity::class.java))
         })
+        column.addView(bigButton(R.drawable.ic_numbers, R.string.color_by_number, 0xFFFF9A5A.toInt(), 0xFFFF5F7E.toInt()) {
+            startGames(PictureSelectActivity.MODE_NUMBERS)
+        })
+        column.addView(bigButton(R.drawable.ic_dots, R.string.connect_dots, 0xFF2FC4A0.toInt(), 0xFF2F9BD6.toInt()) {
+            startGames(PictureSelectActivity.MODE_DOTS)
+        })
+        column.addView(bigButton(R.drawable.ic_trace, R.string.trace, 0xFF9C6BFF.toInt(), 0xFF5B5BE6.toInt()) {
+            startGames(PictureSelectActivity.MODE_TRACE)
+        })
 
         val frame = FrameLayout(this).apply {
             setPadding(dp(16), 0, dp(16), 0)
@@ -69,11 +78,15 @@ class MainActivity : Activity() {
         })
     }
 
+    private fun startGames(mode: Int) {
+        startActivity(Intent(this, PictureSelectActivity::class.java).putExtra(PictureSelectActivity.EXTRA_MODE, mode))
+    }
+
     private fun bigButton(icon: Int, label: Int, from: Int, to: Int, onClick: () -> Unit): View =
         LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            minimumHeight = dp(84)
+            minimumHeight = dp(76)
             val gradient = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(from, to)).apply {
                 cornerRadius = dp(28).toFloat()
             }
@@ -85,14 +98,14 @@ class MainActivity : Activity() {
             addView(ImageView(context).apply { setImageResource(icon) }, LinearLayout.LayoutParams(dp(46), dp(46)))
             addView(TextView(context).apply {
                 setText(label)
-                textSize = 26f
+                textSize = 24f
                 typeface = Sky.BOLD
                 setTextColor(Color.WHITE)
                 setPadding(dp(16), 0, 0, 0)
             })
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(8)
-                bottomMargin = dp(8)
+                topMargin = dp(7)
+                bottomMargin = dp(7)
             }
         }
 }

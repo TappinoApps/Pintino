@@ -49,4 +49,15 @@
     <string name="stamp_paw">Paw</string>
     <string name="stamp_smiley">Smiley</string>
     <string name="stamp_fish">Fish</string>
+    <string name="connect_dots">Connect the dots</string>
+    <string name="color_by_number">Color by number</string>
+    <string name="trace">Trace</string>
+    <string name="trace_letters">Letters</string>
+    <string name="trace_numbers">Numbers</string>
+    <string name="trace_shapes">Shapes</string>
+    <string name="action_previous">Previous</string>
+    <string name="action_next">Next</string>
+    <string name="mirror_off">Mirror painting (off)</string>
+    <string name="mirror_two">Mirror painting: left and right</string>
+    <string name="mirror_four">Mirror painting: all four corners</string>
 </resources>

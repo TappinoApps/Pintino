@@ -172,12 +172,14 @@ class GlowButton(
  * With [columns] = 0 they form one row (the palette above the board), otherwise a grid
  * filling the given width. With [onMore], a last swatch with a rainbow edge opens more colors;
  * once a [custom] color has been chosen there, that swatch shows it.
+ * With [numbered], every swatch carries its number, for color by number.
  * Drawn as a single view so the glows can overlap their neighbors.
  */
 class PaletteView(
     context: Context,
     private val colors: IntArray,
     private val columns: Int = 0,
+    private val numbered: Boolean = false,
     private val onMore: (() -> Unit)? = null,
     private val onPick: (Int) -> Unit,
 ) : View(context) {
@@ -211,6 +213,10 @@ class PaletteView(
         color = Sky.SURFACE
     }
     private val rainbow = IntArray(7) { StrokeRenderer.rainbow(it / 6f) }
+    private val numberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = Sky.HEAVY
+        textAlign = Paint.Align.CENTER
+    }
 
     init {
         isClickable = true
@@ -219,8 +225,10 @@ class PaletteView(
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         if (columns == 0) {
             cell = rowCell
+            // At least as wide as offered, so a short row (color by number) sits in the middle.
+            val offered = if (MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.EXACTLY) MeasureSpec.getSize(widthMeasureSpec) else 0
             setMeasuredDimension(
-                (count * cell).toInt() + paddingLeft + paddingRight,
+                maxOf((count * cell).toInt() + paddingLeft + paddingRight, offered),
                 getDefaultSize(suggestedMinimumHeight, heightMeasureSpec),
             )
         } else {
@@ -238,6 +246,11 @@ class PaletteView(
             val cy = centerY(i)
             if (i < colors.size) {
                 swatch(canvas, cx, cy, radius, colors[i], colors[i] == selected)
+                if (numbered) {
+                    numberPaint.textSize = radius * 1.1f
+                    numberPaint.color = if (Color.luminance(colors[i]) > 0.45f) 0xFF263056.toInt() else Color.WHITE
+                    canvas.drawText((i + 1).toString(), cx, cy - (numberPaint.ascent() + numberPaint.descent()) / 2f, numberPaint)
+                }
             } else {
                 moreSwatch(canvas, cx, cy, radius)
             }
@@ -330,10 +343,11 @@ class PaletteView(
 }
 
 /**
- * Holds the paint view as a white board with a glowing frame. A picture gets a square board;
- * the empty canvas fills the space and keeps its shape when the device is rotated.
+ * Holds a board (the paint view or a game) as a white board with a glowing frame. A picture gets
+ * a square board; the empty canvas fills the space and keeps its shape when the device is rotated.
+ * [aspect] gives the board's width / height, or 0 to fill the space.
  */
-class Stage(context: Context, private val board: PaintView) : ViewGroup(context) {
+class Stage(context: Context, private val board: View, private val aspect: () -> Float = { 1f }) : ViewGroup(context) {
 
     private val ring = context.dp(6).toFloat()
     private val radius = context.dp(20).toFloat()
@@ -355,12 +369,12 @@ class Stage(context: Context, private val board: PaintView) : ViewGroup(context)
         val h = MeasureSpec.getSize(heightMeasureSpec)
         val availableW = (w - 2 * glow).coerceAtLeast(1)
         val availableH = (h - 2 * glow).coerceAtLeast(1)
-        val aspect = board.canvasAspect
+        val ratio = aspect()
         var boardW = availableW
         var boardH = availableH
-        if (aspect > 0f) {
-            if (availableW / aspect <= availableH) boardH = (availableW / aspect).roundToInt()
-            else boardW = (availableH * aspect).roundToInt()
+        if (ratio > 0f) {
+            if (availableW / ratio <= availableH) boardH = (availableW / ratio).roundToInt()
+            else boardW = (availableH * ratio).roundToInt()
         }
         board.measure(
             MeasureSpec.makeMeasureSpec(boardW, MeasureSpec.EXACTLY),

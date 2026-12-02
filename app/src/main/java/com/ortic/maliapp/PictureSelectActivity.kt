@@ -3,8 +3,8 @@ package com.ortic.maliapp
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.text.TextUtils
 import android.view.Gravity
@@ -16,8 +16,10 @@ import android.widget.ScrollView
 import android.widget.TextView
 
 /**
- * Picture selection in two steps: first a grid of categories, then, in a second
- * instance of this screen, the pictures of the chosen category from simple to harder.
+ * Choosing what to color, connect or trace. Coloring pictures and glyphs to trace come in two
+ * steps: first a grid of categories, then, in a second instance of this screen, the items of
+ * the chosen category from simple to harder. Connect the dots and color by number show their
+ * pictures right away.
  */
 class PictureSelectActivity : Activity() {
 
@@ -25,23 +27,78 @@ class PictureSelectActivity : Activity() {
         super.onCreate(savedInstanceState)
         useStarrySky()
 
-        val category = CATEGORIES.getOrNull(intent.getIntExtra(EXTRA_CATEGORY, -1))
+        val mode = intent.getIntExtra(EXTRA_MODE, MODE_COLOR)
+        val categoryIndex = intent.getIntExtra(EXTRA_CATEGORY, -1)
 
         val content = MaxWidthColumn(this, dp(720 + 16)).apply {
             setPadding(dp(8), dp(14), dp(8), dp(12))
         }
-        content.addView(headerBar(category?.title ?: R.string.choose_category))
+        fun header(title: Int) = content.addView(headerBar(getString(title)))
 
-        if (category == null) {
-            addGrid(content, CATEGORIES.indices.toList()) { index ->
-                categoryCell(CATEGORIES[index]) {
-                    startActivity(Intent(this, PictureSelectActivity::class.java).putExtra(EXTRA_CATEGORY, index))
+        when (mode) {
+            MODE_DOTS -> {
+                header(R.string.connect_dots)
+                addGrid(content, DOT_PUZZLES.indices.toList()) { index ->
+                    card(DotsPreview(this, DOT_PUZZLES[index]), null) {
+                        startActivity(Intent(this, DotsActivity::class.java).putExtra(DotsActivity.EXTRA_PUZZLE, index))
+                    }
                 }
             }
-        } else {
-            addGrid(content, category.pictures.toList()) { picture ->
-                pictureCell(picture) {
-                    startActivity(Intent(this, PaintActivity::class.java).putExtra(PaintActivity.EXTRA_PICTURE, picture))
+
+            MODE_NUMBERS -> {
+                header(R.string.color_by_number)
+                addGrid(content, NUMBER_PICTURES.indices.toList()) { index ->
+                    card(NumberPreview(this, NUMBER_PICTURES[index]), null) {
+                        startActivity(
+                            Intent(this, PaintActivity::class.java)
+                                .putExtra(PaintActivity.EXTRA_PICTURE, NUMBER_PICTURES[index].picture)
+                                .putExtra(PaintActivity.EXTRA_NUMBERS, index),
+                        )
+                    }
+                }
+            }
+
+            MODE_TRACE -> {
+                val set = GLYPH_SETS.getOrNull(categoryIndex)
+                if (set == null) {
+                    header(R.string.trace)
+                    addGrid(content, GLYPH_SETS.indices.toList()) { index ->
+                        card(GlyphPreview(GLYPH_SETS[index].cover), GLYPH_SETS[index].title) {
+                            startActivity(
+                                Intent(this, PictureSelectActivity::class.java)
+                                    .putExtra(EXTRA_MODE, MODE_TRACE).putExtra(EXTRA_CATEGORY, index),
+                            )
+                        }
+                    }
+                } else {
+                    header(set.title)
+                    addGrid(content, set.glyphs.indices.toList()) { index ->
+                        card(GlyphPreview(set.glyphs[index]), null) {
+                            startActivity(
+                                Intent(this, TraceActivity::class.java)
+                                    .putExtra(TraceActivity.EXTRA_SET, categoryIndex).putExtra(TraceActivity.EXTRA_GLYPH, index),
+                            )
+                        }
+                    }
+                }
+            }
+
+            else -> {
+                val category = CATEGORIES.getOrNull(categoryIndex)
+                if (category == null) {
+                    header(R.string.choose_category)
+                    addGrid(content, CATEGORIES.indices.toList()) { index ->
+                        card(getDrawable(CATEGORIES[index].cover)!!, CATEGORIES[index].title) {
+                            startActivity(Intent(this, PictureSelectActivity::class.java).putExtra(EXTRA_CATEGORY, index))
+                        }
+                    }
+                } else {
+                    header(category.title)
+                    addGrid(content, category.pictures.toList()) { picture ->
+                        card(getDrawable(picture)!!, null) {
+                            startActivity(Intent(this, PaintActivity::class.java).putExtra(PaintActivity.EXTRA_PICTURE, picture))
+                        }
+                    }
                 }
             }
         }
@@ -56,32 +113,6 @@ class PictureSelectActivity : Activity() {
             fitsSystemWindows = true
             addView(frame)
         })
-    }
-
-    /** A round back button and the screen title. */
-    private fun headerBar(title: Int): View = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        addView(ImageView(context).apply {
-            setImageResource(R.drawable.ic_back)
-            imageTintList = ColorStateList.valueOf(Sky.INK)
-            background = ripple(oval(Color.WHITE), oval(Sky.SURFACE))
-            elevation = dp(4).toFloat()
-            val pad = dp(8)
-            setPadding(pad, pad, pad, pad)
-            contentDescription = getString(R.string.action_back)
-            setOnClickListener { finish() }
-        }, LinearLayout.LayoutParams(dp(52), dp(52)))
-        addView(TextView(context).apply {
-            setText(title)
-            textSize = 27f
-            typeface = Sky.HEAVY
-            setTextColor(Sky.INK)
-            setPadding(dp(12), 0, 0, 0)
-        })
-        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-            setMargins(dp(8), 0, dp(8), dp(6))
-        }
     }
 
     /** Lays the cells out in rows; wider screens (tablets, landscape) get more columns. */
@@ -101,7 +132,7 @@ class PictureSelectActivity : Activity() {
     }
 
     /** A card with the picture on a white rounded square, optionally with a label below. */
-    private fun card(picture: Int, label: Int?, onClick: () -> Unit): View =
+    private fun card(picture: Drawable, label: Int?, onClick: () -> Unit): View =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = roundedBackground(Sky.SURFACE, 22)
@@ -109,7 +140,7 @@ class PictureSelectActivity : Activity() {
             setPadding(dp(10), dp(10), dp(10), dp(10))
             setOnClickListener { onClick() }
             addView(SquareImageView(context).apply {
-                setImageResource(picture)
+                setImageDrawable(picture)
                 setBackgroundColor(Color.WHITE)
                 roundCorners(dp(16).toFloat())
                 val pad = dp(8)
@@ -129,12 +160,14 @@ class PictureSelectActivity : Activity() {
             })
         }
 
-    private fun pictureCell(picture: Int, onClick: () -> Unit): View = card(picture, null, onClick)
-
-    private fun categoryCell(category: Category, onClick: () -> Unit): View = card(category.cover, category.title, onClick)
-
     companion object {
+        const val EXTRA_MODE = "mode"
         const val EXTRA_CATEGORY = "category"
+
+        const val MODE_COLOR = 0
+        const val MODE_DOTS = 1
+        const val MODE_NUMBERS = 2
+        const val MODE_TRACE = 3
     }
 }
 

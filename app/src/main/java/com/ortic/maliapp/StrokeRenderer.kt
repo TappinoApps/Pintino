@@ -58,16 +58,18 @@ class StrokeRenderer {
         drawPiece(canvas)
     }
 
-    /** Draws [shape] (radius 1) centered at x, y with the given radius. */
-    fun stamp(canvas: Canvas, shape: Path, x: Float, y: Float, radius: Float) {
+    /** Draws [shape] (radius 1) centered at x, y with the given radius, mirrored if asked. */
+    fun stamp(canvas: Canvas, shape: Path, x: Float, y: Float, radius: Float, flipX: Boolean = false, flipY: Boolean = false) {
         apply(fillPaint)
+        val sx = if (flipX) -radius else radius
+        val sy = if (flipY) -radius else radius
         canvas.save()
         canvas.translate(x, y)
-        canvas.scale(radius, radius)
-        // The wallpaper stays fixed to the canvas, so it must not scale with the stamp.
+        canvas.scale(sx, sy)
+        // The wallpaper stays fixed to the canvas, so it must not scale or flip with the stamp.
         fillPaint.shader?.setLocalMatrix(Matrix().apply {
             setTranslate(-x, -y)
-            postScale(1f / radius, 1f / radius)
+            postScale(1f / sx, 1f / sy)
         })
         canvas.drawPath(shape, fillPaint)
         fillPaint.shader?.setLocalMatrix(null)

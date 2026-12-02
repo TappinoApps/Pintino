@@ -1,10 +1,18 @@
 package com.ortic.maliapp
 
+import android.app.Activity
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Color
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
+import android.text.TextUtils
+import android.view.Gravity
+import android.view.View
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
 
 /** A group of coloring pictures, ordered from simple to harder. */
 class Category(val title: Int, val cover: Int, val pictures: IntArray)
@@ -137,4 +145,36 @@ fun Context.roundedBackground(color: Int, radiusDp: Int = 24): Drawable {
         cornerRadius = dp(radiusDp).toFloat()
     }
     return RippleDrawable(ColorStateList.valueOf(Sky.RIPPLE), shape, null)
+}
+
+/** A round white button with an icon, as used in the bars at the top of the screens. */
+fun Context.roundButton(icon: Int, description: Int, onClick: () -> Unit): ImageView = ImageView(this).apply {
+    setImageResource(icon)
+    imageTintList = ColorStateList.valueOf(Sky.INK)
+    background = ripple(oval(Color.WHITE), oval(Sky.SURFACE))
+    elevation = dp(4).toFloat()
+    val pad = dp(8)
+    setPadding(pad, pad, pad, pad)
+    contentDescription = getString(description)
+    setOnClickListener { onClick() }
+}
+
+/** A round back button and the screen title; [extra] views (e.g. arrows) go to the right. */
+fun Activity.headerBar(title: CharSequence, vararg extra: View): View = LinearLayout(this).apply {
+    orientation = LinearLayout.HORIZONTAL
+    gravity = Gravity.CENTER_VERTICAL
+    addView(roundButton(R.drawable.ic_back, R.string.action_back) { finish() }, LinearLayout.LayoutParams(dp(52), dp(52)))
+    addView(TextView(context).apply {
+        text = title
+        textSize = 27f
+        typeface = Sky.HEAVY
+        setTextColor(Sky.INK)
+        maxLines = 1
+        ellipsize = TextUtils.TruncateAt.END
+        setPadding(dp(12), 0, dp(8), 0)
+    }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+    for (view in extra) addView(view, LinearLayout.LayoutParams(dp(52), dp(52)).apply { marginStart = dp(8) })
+    layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+        setMargins(dp(8), 0, dp(8), dp(6))
+    }
 }

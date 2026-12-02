@@ -10,6 +10,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Shader
 import android.graphics.drawable.ColorDrawable
@@ -53,23 +54,40 @@ class PaintActivity : Activity() {
         useStarrySky()
 
         val picture = intent.getIntExtra(EXTRA_PICTURE, 0)
-        paintView = PaintView(this).apply { pictureRes = picture }
+        val dots = DOT_PUZZLES.getOrNull(intent.getIntExtra(EXTRA_DOTS, -1))
+        val numbers = NUMBER_PICTURES.getOrNull(intent.getIntExtra(EXTRA_NUMBERS, -1))
+        paintView = PaintView(this).apply {
+            pictureRes = picture
+            extraOutline = dots?.path()
+            numberAreas = numbers?.areas.orEmpty()
+        }
+        val title = when {
+            numbers != null -> R.string.color_by_number
+            dots != null -> R.string.connect_dots
+            picture != 0 -> R.string.color_pictures
+            else -> R.string.free_paint
+        }
 
         // Top to bottom: actions, colors with wallpapers and stamps, the board, sizes, and the floating tool dock.
         val column = MaxWidthColumn(this, dp(820)).apply {
             noClipping()
             setPadding(0, dp(6), 0, dp(12))
         }
-        column.addView(createTopBar(if (picture != 0) R.string.color_pictures else R.string.free_paint))
-        column.addView(createPaints(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(72)))
-        column.addView(Stage(this, paintView), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-        column.addView(createSizes(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(4)
-            bottomMargin = dp(12)
-        })
-        column.addView(createToolDock(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-            gravity = Gravity.CENTER_HORIZONTAL
-        })
+        // Color by number has only its numbered colors and the fill bucket, so there are no sizes or tools to show.
+        column.addView(createTopBar(title))
+        column.addView(createPaints(numbers), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(72)))
+        column.addView(Stage(this, paintView) { paintView.canvasAspect }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        val sizes = createSizes()
+        val dock = createToolDock()
+        if (numbers == null) {
+            column.addView(sizes, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(4)
+                bottomMargin = dp(12)
+            })
+            column.addView(dock, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+            })
+        }
 
         setContentView(FrameLayout(this).apply {
             fitsSystemWindows = true
@@ -82,9 +100,9 @@ class PaintActivity : Activity() {
         updateTitle()
 
         defaultPen = if (picture != 0) Tool.INSIDE_PEN else Tool.PEN
-        selectTool(defaultPen)
+        selectTool(if (numbers != null) Tool.FILL else defaultPen)
         selectSize(1)
-        selectColor(if (picture != 0) COLORS[0] else Color.BLACK)
+        selectColor(numbers?.colors?.first() ?: if (picture != 0) COLORS[0] else Color.BLACK)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -136,13 +154,18 @@ class PaintActivity : Activity() {
      * The basic colors with a swatch for more colors (scrolling sideways where the screen is
      * too narrow), then the wallpaper and the stamp button, which always stay visible.
      */
-    private fun createPaints(): View {
+    private fun createPaints(numbers: NumberPicture?): View {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             noClipping()
         }
-        palette = PaletteView(this, COLORS, onMore = ::showMoreColors, onPick = ::selectColor).apply {
+        palette = if (numbers != null) {
+            PaletteView(this, numbers.colors, numbered = true, onPick = ::selectColor)
+        } else {
+            PaletteView(this, COLORS, onMore = ::showMoreColors, onPick = ::selectColor)
+        }
+        palette.apply {
             setPadding(dp(10), 0, dp(10), 0)
             contentDescription = getString(R.string.more_colors)
         }
@@ -167,7 +190,7 @@ class PaintActivity : Activity() {
             contentDescription = getString(R.string.stamps)
             setOnClickListener { showStamps() }
         }
-        for (button in listOf(wallpaperButton, stampButton)) {
+        if (numbers == null) for (button in listOf(wallpaperButton, stampButton)) {
             row.addView(button, LinearLayout.LayoutParams(dp(58), dp(58)).apply { marginStart = dp(4) })
         }
         return row
@@ -221,6 +244,35 @@ class PaintActivity : Activity() {
         tool(Tool.PEN, R.drawable.ic_pen, R.string.tool_pen)
         tool(Tool.FILL, R.drawable.ic_fill, R.string.tool_fill)
         tool(Tool.ERASER, R.drawable.ic_eraser, R.string.tool_eraser)
+
+        dock.addView(View(this).apply { setBackgroundColor(withAlpha(Sky.MUTED, 0.35f)) }, LinearLayout.LayoutParams(dp(2), dp(32)).apply {
+            marginStart = dp(6)
+            marginEnd = dp(6)
+        })
+        val mirrorIcon = MirrorIcon(this)
+        dock.addView(GlowButton(this, mirrorIcon, 0.72f).apply {
+            contentDescription = getString(R.string.mirror_off)
+            setOnClickListener {
+                // Off, mirrored left and right, mirrored in all four corners, and off again.
+                paintView.mirror = when (paintView.mirror) {
+                    0 -> 2
+                    2 -> 4
+                    else -> 0
+                }
+                mirrorIcon.mode = paintView.mirror
+                on = paintView.mirror != 0
+                contentDescription = getString(
+                    when (paintView.mirror) {
+                        2 -> R.string.mirror_two
+                        4 -> R.string.mirror_four
+                        else -> R.string.mirror_off
+                    },
+                )
+            }
+        }, LinearLayout.LayoutParams(dp(56), dp(56)).apply {
+            marginStart = dp(2)
+            marginEnd = dp(2)
+        })
         return dock
     }
 
@@ -384,6 +436,12 @@ class PaintActivity : Activity() {
     companion object {
         const val EXTRA_PICTURE = "picture"
 
+        /** Index into [DOT_PUZZLES]: the picture is a finished connect-the-dots picture, its line is added to the outline. */
+        const val EXTRA_DOTS = "dots"
+
+        /** Index into [NUMBER_PICTURES]: color by number. */
+        const val EXTRA_NUMBERS = "numbers"
+
         private val PEN_SIZE_NAMES = intArrayOf(R.string.size_thin, R.string.size_medium, R.string.size_thick)
         private val STAMP_SIZE_NAMES = intArrayOf(R.string.size_small, R.string.size_medium, R.string.size_large)
 
@@ -510,5 +568,57 @@ class SizeIcon(context: Context, private val level: Int) : View(context) {
     private companion object {
         val DOTS = floatArrayOf(0.2f, 0.38f, 0.6f)
         val STAMPS = floatArrayOf(0.42f, 0.66f, 0.95f)
+    }
+}
+
+/**
+ * The mirror painting button: two fish facing each other across a dashed line, or four
+ * around a dashed cross when every stroke is mirrored into all four corners.
+ */
+class MirrorIcon(context: Context) : View(context) {
+
+    var mode = 0
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    private val axis = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        color = Sky.INK
+    }
+    private val blob = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val renderer = StrokeRenderer()
+
+    override fun onDraw(canvas: Canvas) {
+        val s = min(width, height).toFloat()
+        if (s == 0f) return
+        val cx = width / 2f
+        val cy = height / 2f
+        axis.strokeWidth = s * 0.06f
+        axis.pathEffect = DashPathEffect(floatArrayOf(s * 0.09f, s * 0.09f), 0f)
+        canvas.drawLine(cx, cy - s * 0.46f, cx, cy + s * 0.46f, axis)
+        val four = mode == 4
+        if (four) canvas.drawLine(cx - s * 0.46f, cy, cx + s * 0.46f, cy, axis)
+
+        val r = s * (if (four) 0.15f else 0.2f)
+        val dx = s * 0.25f
+        val dy = if (four) s * 0.24f else 0f
+        val corners = if (four) 4 else 2
+        for (c in 0 until corners) {
+            val flipX = c and 1 != 0
+            val flipY = c and 2 != 0
+            renderer.color = COLORS[c]
+            renderer.stamp(
+                canvas, Stamp.FISH.shape,
+                cx + if (flipX) dx else -dx, cy + if (flipY) dy else if (four) -dy else 0f,
+                r, flipX, flipY,
+            )
+        }
+    }
+
+    private companion object {
+        val COLORS = intArrayOf(0xFFFF6FB5.toInt(), 0xFFFF6FB5.toInt(), 0xFF7CF0FF.toInt(), 0xFF7CF0FF.toInt())
     }
 }

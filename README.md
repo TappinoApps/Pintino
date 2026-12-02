@@ -2,11 +2,12 @@
 
 A simple Android app for coloring pictures and painting, made for children.
 
-![Start screen, topics, pictures of one topic and the paint screen](docs/screenshot.png)
+![Start screen, color by number, connect the dots, tracing a letter and mirror painting](docs/screenshot.png)
 
 ## Features
 
-- **Start screen** with two choices: color a picture or paint on an empty canvas.
+- **Start screen** with five choices: color a picture, paint on an empty canvas, color by number,
+  connect the dots, or trace letters, numbers and shapes.
 - **Coloring pictures in eight topics** (animals, vehicles, nature, houses & fantasy, mandala,
   Christmas, dinosaurs and people), each ordered from simple to harder. The black outlines always
   stay on top, so they cannot be painted over.
@@ -22,6 +23,18 @@ A simple Android app for coloring pictures and painting, made for children.
   evenly, and a wallpapered area can be filled over again with one tap of the fill bucket.
 - **Stamps** (circle, heart, star, flower, butterfly, paw, smiley, fish) in the current color or
   wallpaper; dragging leaves a trail. Stamps are not cut off at the lines of a picture.
+- **Mirror painting**: the button at the end of the tool dock mirrors every stroke, stamp and fill
+  from left to right, and with a second tap into all four corners, so scribbles turn into butterflies
+  and snowflakes. Dashed lines show the mirror axes; they are not saved.
+- **Color by number** (eight pictures): every area carries a numbered label in its color, and the
+  palette holds only the numbered colors. The fill bucket only fills an area with its own color; a wrong
+  color makes the label wiggle. When all areas are done, the picture sparkles.
+- **Connect the dots** (eight pictures, from 5 to 21 dots): the child draws from dot to dot, or taps
+  them one after the other, and each line snaps into place. The next dot pulses, so it works without
+  reading numbers. When the picture is complete, it opens on the paint screen to be colored.
+- **Trace** letters A–Z, numbers 0–9 and shapes: a green dot shows where to start and an arrow which
+  way to go. Following the dotted line paints it in color; lifting the finger keeps what is done.
+  When a glyph is complete, the next one follows.
 - **Three sizes** below the board: thin, medium and thick pens, or small, medium and large stamps.
 - **Starry Night look**: a calm deep-blue sky with stars behind every screen, a floating tool dock
   and the picture on a glowing white board.

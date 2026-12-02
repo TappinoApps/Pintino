@@ -20,6 +20,14 @@
 
         <activity android:name=".PictureSelectActivity" />
 
+        <!-- The games handle rotation themselves too, so a half-connected or half-traced picture stays. -->
+        <activity
+            android:name=".DotsActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density" />
+        <activity
+            android:name=".TraceActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density" />
+
         <!-- Handles rotation itself so the drawing is not lost. -->
         <activity
             android:name=".PaintActivity"
