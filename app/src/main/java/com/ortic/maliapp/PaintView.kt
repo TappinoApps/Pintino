@@ -41,6 +41,11 @@ enum class Tool { INSIDE_PEN, PEN, FILL, ERASER, STAMP }
  *
  * A stroke is first drawn into [strokeLayer] and copied into [bitmap] when the finger
  * lifts. For the inside pen, [mask] limits it to one area.
+ *
+ * In a picture, stamps are stickers: they go into [stickers], which is drawn above the
+ * outline, so they cover the lines. Pens and the fill bucket paint beneath them, and only
+ * the eraser takes them off again. On an empty canvas there are no lines to cover, and
+ * stamps are painted into [bitmap] like everything else.
  */
 class PaintView(context: Context) : View(context) {
 
@@ -85,6 +90,13 @@ class PaintView(context: Context) : View(context) {
     private var bitmapCanvas: Canvas? = null
     private var ids: IntArray? = null
     private var outline: Bitmap? = null
+
+    /** The stamps on top of a picture's outline; created with the first stamp. */
+    private var stickers: Bitmap? = null
+    private var stickerCanvas: Canvas? = null
+
+    /** True while the stroke in [strokeLayer] is made of stamps that go into [stickers]. */
+    private var stampOnTop = false
     private var strokeLayer: Bitmap? = null
     private var strokeCanvas: Canvas? = null
     private var mask: Bitmap? = null
@@ -113,6 +125,9 @@ class PaintView(context: Context) : View(context) {
     private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val maskPaint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
         xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
+    }
+    private val erasePaint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
+        xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT)
     }
 
     private val sparkles = Sparkles()
@@ -271,12 +286,30 @@ class PaintView(context: Context) : View(context) {
         canvas.concat(toView)
         canvas.clipRect(0, 0, b.width, b.height)
         canvas.drawBitmap(b, 0f, 0f, bitmapPaint)
-        if (activePointer != NO_POINTER) drawStrokeLayer(canvas)
+        val stroking = activePointer != NO_POINTER
+        if (stroking && !stampOnTop) drawStrokeLayer(canvas)
         outline?.let { canvas.drawBitmap(it, 0f, 0f, bitmapPaint) }
+        drawStickers(canvas, stroking)
         drawMirrorGuides(canvas, b)
         drawNumbers(canvas)
         if (sparkles.draw(canvas)) postInvalidateOnAnimation()
         canvas.restore()
+    }
+
+    /** The stickers above the outline, with the stamps just being placed, or without what the eraser is taking off. */
+    private fun drawStickers(canvas: Canvas, stroking: Boolean) {
+        val layer = strokeLayer ?: return
+        stickers?.let { s ->
+            if (stroking && tool == Tool.ERASER) {
+                val saved = canvas.saveLayer(0f, 0f, s.width.toFloat(), s.height.toFloat(), null)
+                canvas.drawBitmap(s, 0f, 0f, bitmapPaint)
+                canvas.drawBitmap(layer, 0f, 0f, erasePaint)
+                canvas.restoreToCount(saved)
+            } else {
+                canvas.drawBitmap(s, 0f, 0f, bitmapPaint)
+            }
+        }
+        if (stroking && stampOnTop) canvas.drawBitmap(layer, 0f, 0f, bitmapPaint)
     }
 
     /** Dashed lines along the mirror axes, only on screen, never in the saved picture. */
@@ -408,6 +441,7 @@ class PaintView(context: Context) : View(context) {
         lastX = x
         lastY = y
         sparkleDistance = 0f
+        stampOnTop = tool == Tool.STAMP && outline != null
         if (tool == Tool.STAMP) {
             // Stamps are like stickers: they are not cut off at the lines of the picture.
             masked = false
@@ -459,7 +493,7 @@ class PaintView(context: Context) : View(context) {
 
     private fun finishStroke() {
         if (tool != Tool.STAMP) strokeCanvas?.let { canvas -> for (c in 0 until copies) renderers[c].end(canvas) }
-        pushUndo()
+        pushUndo(withStickers = stampOnTop || (tool == Tool.ERASER && stickers != null))
         commitStrokeLayer()
         activePointer = NO_POINTER
         invalidate()
@@ -468,6 +502,14 @@ class PaintView(context: Context) : View(context) {
     /** Copies the stroke layer into the drawing, limited to the mask if one is active, and records its ids. */
     private fun commitStrokeLayer() {
         val layer = strokeLayer ?: return
+        if (stampOnTop) {
+            if (stickers == null) {
+                stickers = Bitmap.createBitmap(layer.width, layer.height, Bitmap.Config.ARGB_8888).also { stickerCanvas = Canvas(it) }
+            }
+            stickerCanvas?.drawBitmap(layer, 0f, 0f, null)
+            return
+        }
+        if (tool == Tool.ERASER) stickerCanvas?.drawBitmap(layer, 0f, 0f, erasePaint)
         val m = mask
         if (masked && m != null) strokeCanvas?.drawBitmap(m, 0f, 0f, maskPaint)
         bitmapCanvas?.drawBitmap(layer, 0f, 0f, null)
@@ -690,37 +732,51 @@ class PaintView(context: Context) : View(context) {
     private fun shaderFor(wallpaper: Wallpaper): Shader =
         shaders.getOrPut(wallpaper) { BitmapShader(tileFor(wallpaper), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT) }
 
-    private class Snapshot(val pixels: Bitmap, val ids: IntArray)
+    /** [stickers] is only kept by the steps that change the stickers ([stickersChanged]); null then means there were none. */
+    private class Snapshot(val pixels: Bitmap, val ids: IntArray, val stickersChanged: Boolean, val stickers: Bitmap?) {
+        fun recycle() {
+            pixels.recycle()
+            stickers?.recycle()
+        }
+    }
 
-    private fun pushUndo() {
+    private fun pushUndo(withStickers: Boolean = false) {
         val b = bitmap ?: return
         val idMap = ids ?: return
-        undoStack.addLast(Snapshot(b.copy(Bitmap.Config.ARGB_8888, false), idMap.copyOf()))
-        if (undoStack.size > MAX_UNDO) undoStack.removeFirst().pixels.recycle()
+        val stickerCopy = if (withStickers) stickers?.copy(Bitmap.Config.ARGB_8888, false) else null
+        undoStack.addLast(Snapshot(b.copy(Bitmap.Config.ARGB_8888, false), idMap.copyOf(), withStickers, stickerCopy))
+        if (undoStack.size > MAX_UNDO) undoStack.removeFirst().recycle()
     }
 
     fun undo() {
         val previous = undoStack.removeLastOrNull() ?: return
         bitmapCanvas?.drawBitmap(previous.pixels, 0f, 0f, null)
-        previous.pixels.recycle()
+        if (previous.stickersChanged) {
+            stickers?.eraseColor(Color.TRANSPARENT)
+            previous.stickers?.let { stickerCanvas?.drawBitmap(it, 0f, 0f, null) }
+        }
+        previous.recycle()
         ids = previous.ids
         numbersDone = false
         invalidate()
     }
 
     fun clear() {
-        pushUndo()
+        pushUndo(withStickers = stickers != null)
+        stickers?.eraseColor(Color.TRANSPARENT)
         bitmapCanvas?.drawColor(Color.WHITE)
         ids?.fill(WHITE_ID)
         numbersDone = false
         invalidate()
     }
 
-    /** The finished picture including the outline, or null before the first layout. */
+    /** The finished picture including the outline and the stickers, or null before the first layout. */
     fun export(): Bitmap? {
         val b = bitmap ?: return null
         val result = b.copy(Bitmap.Config.ARGB_8888, true)
-        outline?.let { Canvas(result).drawBitmap(it, 0f, 0f, null) }
+        val canvas = Canvas(result)
+        outline?.let { canvas.drawBitmap(it, 0f, 0f, null) }
+        stickers?.let { canvas.drawBitmap(it, 0f, 0f, null) }
         return result
     }
 
