@@ -11,8 +11,8 @@ android {
         applicationId = "com.ortic.maliapp"
         minSdk = 29
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.4"
+        versionCode = 6
+        versionName = "1.5"
     }
 
     // A debug key kept in the repository, so that APKs built on any machine or in CI
