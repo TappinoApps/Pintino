@@ -41,8 +41,10 @@ class PaintActivity : Activity() {
     private lateinit var palette: PaletteView
     private lateinit var wallpaperButton: GlowButton
     private lateinit var wallpaperPreview: WallpaperPreview
-    private lateinit var stampButton: GlowButton
     private lateinit var stampPreview: StampPreview
+
+    /** Until a stamp was picked, the stamp tool opens the stamps to choose from. */
+    private var stampPicked = false
     private val sizeButtons = mutableListOf<GlowButton>()
     private val sizeIcons = mutableListOf<SizeIcon>()
     private val mirrorButtons = mutableMapOf<Int, GlowButton>()
@@ -74,14 +76,14 @@ class PaintActivity : Activity() {
             else -> R.string.free_paint
         }
 
-        // Top to bottom: actions, colors with wallpapers and stamps, the board, sizes, and the floating tool dock.
+        // Top to bottom: actions, colors with wallpapers, the board, sizes, and the floating tool dock.
         val column = MaxWidthColumn(this, dp(820)).apply {
             noClipping()
             setPadding(0, dp(6), 0, dp(12))
         }
         // Color by number has only its numbered colors and the fill bucket, so there are no sizes or tools to show.
         column.addView(createTopBar(title))
-        column.addView(createPaints(numbers), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(72)))
+        column.addView(createPaints(numbers))
         column.addView(Stage(this, paintView) { paintView.canvasAspect }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         val sizes = createSizes()
         val dock = createToolDock()
@@ -158,8 +160,8 @@ class PaintActivity : Activity() {
     }
 
     /**
-     * The basic colors with a swatch for more colors (scrolling sideways where the screen is
-     * too narrow), then the wallpaper and the stamp button, which always stay visible.
+     * The basic colors with a swatch for more colors, and right next to them the wallpaper button.
+     * Where the screen is too narrow, the colors scroll sideways and the wallpaper button stays visible.
      */
     private fun createPaints(numbers: NumberPicture?): View {
         val row = LinearLayout(this).apply {
@@ -185,21 +187,22 @@ class PaintActivity : Activity() {
             addView(palette, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.MATCH_PARENT))
         }
         // The row lets the buttons glow beyond their bounds, but the scrolled swatches must stay in their own space.
-        row.addView(FrameLayout(this).apply { addView(scroller) }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+        if (numbers != null) {
+            row.addView(FrameLayout(this).apply { addView(scroller) }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+            row.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(72))
+        } else {
+            // As wide as the colors need and no wider than the screen: the row sits in the middle and the colors give way.
+            val wrap = FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.MATCH_PARENT)
+            row.addView(FrameLayout(this).apply { addView(scroller, wrap) }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+            row.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(72)).apply { gravity = Gravity.CENTER_HORIZONTAL }
+        }
 
         wallpaperPreview = WallpaperPreview(this)
         wallpaperButton = GlowButton(this, wallpaperPreview, 0.74f, cornerRadius = dp(16).toFloat()).apply {
             contentDescription = getString(R.string.wallpapers)
             setOnClickListener { showWallpapers() }
         }
-        stampPreview = StampPreview(this)
-        stampButton = GlowButton(this, stampPreview, 0.74f, cornerRadius = dp(16).toFloat()).apply {
-            contentDescription = getString(R.string.stamps)
-            setOnClickListener { showStamps() }
-        }
-        if (numbers == null) for (button in listOf(wallpaperButton, stampButton)) {
-            row.addView(button, LinearLayout.LayoutParams(dp(58), dp(58)).apply { marginStart = dp(4) })
-        }
+        if (numbers == null) row.addView(wallpaperButton, LinearLayout.LayoutParams(dp(58), dp(58)))
         return row
     }
 
@@ -235,11 +238,10 @@ class PaintActivity : Activity() {
             noClipping()
             setPadding(dp(10), dp(6), dp(10), dp(6))
         }
-        fun tool(tool: Tool, icon: Int, description: Int) {
-            val image = ImageView(this).apply { setImageResource(icon) }
-            val button = GlowButton(this, image, 0.72f).apply {
+        fun tool(tool: Tool, content: View, description: Int, onClick: () -> Unit = { selectTool(tool) }) {
+            val button = GlowButton(this, content, 0.72f).apply {
                 contentDescription = getString(description)
-                setOnClickListener { selectTool(tool) }
+                setOnClickListener { onClick() }
             }
             toolButtons[tool] = button
             dock.addView(button, LinearLayout.LayoutParams(dp(56), dp(56)).apply {
@@ -247,10 +249,16 @@ class PaintActivity : Activity() {
                 marginEnd = dp(2)
             })
         }
-        tool(Tool.INSIDE_PEN, R.drawable.ic_pen_inside, R.string.tool_inside_pen)
-        tool(Tool.PEN, R.drawable.ic_pen, R.string.tool_pen)
-        tool(Tool.FILL, R.drawable.ic_fill, R.string.tool_fill)
-        tool(Tool.ERASER, R.drawable.ic_eraser, R.string.tool_eraser)
+        fun icon(res: Int) = ImageView(this).apply { setImageResource(res) }
+        tool(Tool.INSIDE_PEN, icon(R.drawable.ic_pen_inside), R.string.tool_inside_pen)
+        tool(Tool.PEN, icon(R.drawable.ic_pen), R.string.tool_pen)
+        tool(Tool.FILL, icon(R.drawable.ic_fill), R.string.tool_fill)
+        // The stamp tool shows the current stamp; tapping it again opens the other stamps.
+        stampPreview = StampPreview(this)
+        tool(Tool.STAMP, stampPreview, R.string.stamps) {
+            if (stampPicked && paintView.tool != Tool.STAMP) selectTool(Tool.STAMP) else showStamps()
+        }
+        tool(Tool.ERASER, icon(R.drawable.ic_eraser), R.string.tool_eraser)
         if (!mirror) return dock
 
         dock.addView(View(this).apply { setBackgroundColor(withAlpha(Sky.MUTED, 0.35f)) }, LinearLayout.LayoutParams(dp(2), dp(32)).apply {
@@ -282,10 +290,13 @@ class PaintActivity : Activity() {
     private fun selectTool(tool: Tool) {
         paintView.tool = tool
         for ((t, button) in toolButtons) button.on = t == tool
-        stampButton.on = tool == Tool.STAMP
         for (icon in sizeIcons) icon.stamp = if (tool == Tool.STAMP) paintView.stamp else null
         val names = if (tool == Tool.STAMP) STAMP_SIZE_NAMES else PEN_SIZE_NAMES
-        sizeButtons.forEachIndexed { i, button -> button.contentDescription = getString(names[i]) }
+        sizeButtons.forEachIndexed { i, button ->
+            button.contentDescription = getString(names[i])
+            // The fill bucket has no size.
+            button.alpha = if (tool == Tool.FILL) 0.35f else 1f
+        }
     }
 
     private fun selectSize(level: Int) {
@@ -315,6 +326,7 @@ class PaintActivity : Activity() {
     private fun selectStamp(stamp: Stamp) {
         paintView.stamp = stamp
         stampPreview.stamp = stamp
+        stampPicked = true
         selectTool(Tool.STAMP)
     }
 

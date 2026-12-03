@@ -11,18 +11,21 @@ A simple Android app for coloring pictures and painting, made for children.
 - **Coloring pictures in eight topics** (animals, vehicles, nature, houses & fantasy, mandala,
   Christmas, dinosaurs and people), each ordered from simple to harder. The black outlines always
   stay on top, so they cannot be painted over.
-- **Tools**: coloring pen, pen, fill bucket, eraser, stamps, undo (6 steps), clear, and save.
+- **Tools** in the dock at the bottom, one of them always active: coloring pen, pen, fill bucket,
+  stamps and eraser. Undo (6 steps), clear and save are at the top.
   The coloring pen stays inside the area where the stroke starts, so it never paints
   over a line; it is the default tool for pictures. On the empty canvas it treats the
   child's own painted lines as borders.
 - **Colors** above the board: ten basic colors (red, orange, yellow, light and dark green, light and
   dark blue, purple, black and white) and a rainbow swatch that opens 70 more colors, skin tones included.
-  On narrow phones the row scrolls sideways.
+  On narrow phones the colors scroll sideways.
 - **Wallpapers** (rainbow, glitter, grass, gift wrap, hearts, water, starry sky, leopard, bricks) paint
-  a pattern instead of a color, with every tool. The pattern is fixed to the canvas, so areas fit together
+  a pattern instead of a color, with every tool. Their button sits right next to the colors. The pattern is fixed to the canvas, so areas fit together
   evenly, and a wallpapered area can be filled over again with one tap of the fill bucket.
 - **Stamps** (circle, heart, star, flower, butterfly, paw, smiley, fish) in the current color or
-  wallpaper; dragging leaves a trail. Stamps are not cut off at the lines of a picture.
+  wallpaper; dragging leaves a trail. The stamp tool in the dock shows the current stamp, and tapping
+  it again opens the others. In a picture, stamps are stickers: they lie on top of the black lines,
+  pens and the fill bucket paint beneath them, and the eraser takes them off.
 - **Mirror painting** has its own place on the start screen: an empty canvas where every stroke,
   stamp and fill is mirrored from left to right, or, with the second mirror button at the end of the
   tool dock, into all four corners, so scribbles turn into butterflies and snowflakes. Dashed lines
@@ -36,7 +39,8 @@ A simple Android app for coloring pictures and painting, made for children.
 - **Trace** letters A–Z, numbers 0–9 and shapes: a green dot shows where to start and an arrow which
   way to go. Following the dotted line paints it in color; lifting the finger keeps what is done.
   When a glyph is complete, the next one follows.
-- **Three sizes** below the board: thin, medium and thick pens, or small, medium and large stamps.
+- **Three sizes** below the board: thin, medium and thick pens and erasers, or small, medium and large
+  stamps. The fill bucket has no size.
 - **Starry Night look**: a calm deep-blue sky with stars behind every screen, a floating tool dock
   and the picture on a glowing white board.
 - **Save** stores the picture as PNG in the gallery under `Pictures/Maliapp`.
