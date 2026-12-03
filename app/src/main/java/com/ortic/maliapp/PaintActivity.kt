@@ -32,7 +32,7 @@ import kotlin.concurrent.thread
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** The painting screen, used both for coloring a picture and for the empty canvas. */
+/** The painting screen, used for coloring a picture, for the empty canvas and for mirror painting. */
 class PaintActivity : Activity() {
 
     private lateinit var paintView: PaintView
@@ -45,6 +45,10 @@ class PaintActivity : Activity() {
     private lateinit var stampPreview: StampPreview
     private val sizeButtons = mutableListOf<GlowButton>()
     private val sizeIcons = mutableListOf<SizeIcon>()
+    private val mirrorButtons = mutableMapOf<Int, GlowButton>()
+
+    /** Mirror painting on an empty canvas: every stroke is mirrored, and the dock offers two or four corners. */
+    private var mirror = false
 
     /** The inside pen for pictures; on the empty canvas the plain pen, as the child draws its own lines. */
     private var defaultPen = Tool.INSIDE_PEN
@@ -56,6 +60,7 @@ class PaintActivity : Activity() {
         val picture = intent.getIntExtra(EXTRA_PICTURE, 0)
         val dots = DOT_PUZZLES.getOrNull(intent.getIntExtra(EXTRA_DOTS, -1))
         val numbers = NUMBER_PICTURES.getOrNull(intent.getIntExtra(EXTRA_NUMBERS, -1))
+        mirror = intent.getBooleanExtra(EXTRA_MIRROR, false) && picture == 0 && dots == null && numbers == null
         paintView = PaintView(this).apply {
             pictureRes = picture
             extraOutline = dots?.path()
@@ -65,6 +70,7 @@ class PaintActivity : Activity() {
             numbers != null -> R.string.color_by_number
             dots != null -> R.string.connect_dots
             picture != 0 -> R.string.color_pictures
+            mirror -> R.string.mirror_paint
             else -> R.string.free_paint
         }
 
@@ -102,6 +108,7 @@ class PaintActivity : Activity() {
         defaultPen = if (picture != 0) Tool.INSIDE_PEN else Tool.PEN
         selectTool(if (numbers != null) Tool.FILL else defaultPen)
         selectSize(1)
+        if (mirror) selectMirror(2)
         selectColor(numbers?.colors?.first() ?: if (picture != 0) COLORS[0] else Color.BLACK)
     }
 
@@ -244,36 +251,32 @@ class PaintActivity : Activity() {
         tool(Tool.PEN, R.drawable.ic_pen, R.string.tool_pen)
         tool(Tool.FILL, R.drawable.ic_fill, R.string.tool_fill)
         tool(Tool.ERASER, R.drawable.ic_eraser, R.string.tool_eraser)
+        if (!mirror) return dock
 
         dock.addView(View(this).apply { setBackgroundColor(withAlpha(Sky.MUTED, 0.35f)) }, LinearLayout.LayoutParams(dp(2), dp(32)).apply {
             marginStart = dp(6)
             marginEnd = dp(6)
         })
-        val mirrorIcon = MirrorIcon(this)
-        dock.addView(GlowButton(this, mirrorIcon, 0.72f).apply {
-            contentDescription = getString(R.string.mirror_off)
-            setOnClickListener {
-                // Off, mirrored left and right, mirrored in all four corners, and off again.
-                paintView.mirror = when (paintView.mirror) {
-                    0 -> 2
-                    2 -> 4
-                    else -> 0
+        if (mirror) {
+            // Mirror painting: left and right, or into all four corners.
+            for (mode in intArrayOf(2, 4)) {
+                val button = GlowButton(this, MirrorIcon(this).apply { this.mode = mode }, 0.72f).apply {
+                    contentDescription = getString(if (mode == 2) R.string.mirror_two else R.string.mirror_four)
+                    setOnClickListener { selectMirror(mode) }
                 }
-                mirrorIcon.mode = paintView.mirror
-                on = paintView.mirror != 0
-                contentDescription = getString(
-                    when (paintView.mirror) {
-                        2 -> R.string.mirror_two
-                        4 -> R.string.mirror_four
-                        else -> R.string.mirror_off
-                    },
-                )
+                mirrorButtons[mode] = button
+                dock.addView(button, LinearLayout.LayoutParams(dp(56), dp(56)).apply {
+                    marginStart = dp(2)
+                    marginEnd = dp(2)
+                })
             }
-        }, LinearLayout.LayoutParams(dp(56), dp(56)).apply {
-            marginStart = dp(2)
-            marginEnd = dp(2)
-        })
+        }
         return dock
+    }
+
+    private fun selectMirror(mode: Int) {
+        paintView.mirror = mode
+        for ((m, button) in mirrorButtons) button.on = m == mode
     }
 
     private fun selectTool(tool: Tool) {
@@ -442,6 +445,9 @@ class PaintActivity : Activity() {
         /** Index into [NUMBER_PICTURES]: color by number. */
         const val EXTRA_NUMBERS = "numbers"
 
+        /** Mirror painting on an empty canvas. */
+        const val EXTRA_MIRROR = "mirror"
+
         private val PEN_SIZE_NAMES = intArrayOf(R.string.size_thin, R.string.size_medium, R.string.size_thick)
         private val STAMP_SIZE_NAMES = intArrayOf(R.string.size_small, R.string.size_medium, R.string.size_large)
 
@@ -572,7 +578,7 @@ class SizeIcon(context: Context, private val level: Int) : View(context) {
 }
 
 /**
- * The mirror painting button: two fish facing each other across a dashed line, or four
+ * A mirror painting choice: two fish facing each other across a dashed line, or four
  * around a dashed cross when every stroke is mirrored into all four corners.
  */
 class MirrorIcon(context: Context) : View(context) {

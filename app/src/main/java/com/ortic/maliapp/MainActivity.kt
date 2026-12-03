@@ -13,7 +13,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 
-/** Start screen: color a picture, paint on an empty canvas, color by number, connect the dots or trace. */
+/** Start screen: color a picture, paint on an empty canvas, mirror painting, color by number, connect the dots or trace. */
 class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -54,6 +54,9 @@ class MainActivity : Activity() {
         })
         column.addView(bigButton(R.drawable.ic_marker, R.string.free_paint, 0xFF6C7CFF.toInt(), 0xFF3FA9FF.toInt()) {
             startActivity(Intent(this, PaintActivity::class.java))
+        })
+        column.addView(bigButton(R.drawable.ic_mirror, R.string.mirror_paint, 0xFF7ED957.toInt(), 0xFF2FB28A.toInt()) {
+            startActivity(Intent(this, PaintActivity::class.java).putExtra(PaintActivity.EXTRA_MIRROR, true))
         })
         column.addView(bigButton(R.drawable.ic_numbers, R.string.color_by_number, 0xFFFF9A5A.toInt(), 0xFFFF5F7E.toInt()) {
             startGames(PictureSelectActivity.MODE_NUMBERS)

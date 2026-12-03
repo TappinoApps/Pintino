@@ -6,8 +6,8 @@ A simple Android app for coloring pictures and painting, made for children.
 
 ## Features
 
-- **Start screen** with five choices: color a picture, paint on an empty canvas, color by number,
-  connect the dots, or trace letters, numbers and shapes.
+- **Start screen** with six choices: color a picture, paint on an empty canvas, mirror painting,
+  color by number, connect the dots, or trace letters, numbers and shapes.
 - **Coloring pictures in eight topics** (animals, vehicles, nature, houses & fantasy, mandala,
   Christmas, dinosaurs and people), each ordered from simple to harder. The black outlines always
   stay on top, so they cannot be painted over.
@@ -23,9 +23,10 @@ A simple Android app for coloring pictures and painting, made for children.
   evenly, and a wallpapered area can be filled over again with one tap of the fill bucket.
 - **Stamps** (circle, heart, star, flower, butterfly, paw, smiley, fish) in the current color or
   wallpaper; dragging leaves a trail. Stamps are not cut off at the lines of a picture.
-- **Mirror painting**: the button at the end of the tool dock mirrors every stroke, stamp and fill
-  from left to right, and with a second tap into all four corners, so scribbles turn into butterflies
-  and snowflakes. Dashed lines show the mirror axes; they are not saved.
+- **Mirror painting** has its own place on the start screen: an empty canvas where every stroke,
+  stamp and fill is mirrored from left to right, or, with the second mirror button at the end of the
+  tool dock, into all four corners, so scribbles turn into butterflies and snowflakes. Dashed lines
+  show the mirror axes; they are not saved. Coloring pictures and the plain empty canvas have no mirror.
 - **Color by number** (eight pictures): every area carries a numbered label in its color, and the
   palette holds only the numbered colors. The fill bucket only fills an area with its own color; a wrong
   color makes the label wiggle. When all areas are done, the picture sparkles.

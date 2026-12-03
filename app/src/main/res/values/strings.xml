@@ -57,7 +57,7 @@
     <string name="trace_shapes">Shapes</string>
     <string name="action_previous">Previous</string>
     <string name="action_next">Next</string>
-    <string name="mirror_off">Mirror painting (off)</string>
-    <string name="mirror_two">Mirror painting: left and right</string>
-    <string name="mirror_four">Mirror painting: all four corners</string>
+    <string name="mirror_paint">Mirror painting</string>
+    <string name="mirror_two">Mirror left and right</string>
+    <string name="mirror_four">Mirror into all four corners</string>
 </resources>

@@ -56,7 +56,7 @@
     <string name="trace_shapes">Formen</string>
     <string name="action_previous">Zurück</string>
     <string name="action_next">Weiter</string>
-    <string name="mirror_off">Spiegelmalen (aus)</string>
-    <string name="mirror_two">Spiegelmalen: links und rechts</string>
-    <string name="mirror_four">Spiegelmalen: in alle vier Ecken</string>
+    <string name="mirror_paint">Spiegelmalen</string>
+    <string name="mirror_two">Links und rechts spiegeln</string>
+    <string name="mirror_four">In alle vier Ecken spiegeln</string>
 </resources>
