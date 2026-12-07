@@ -29,6 +29,8 @@ final class PaintViewController: SkyViewController {
     private var mirrorButtons: [(Int, GlowButton)] = []
     /// The inside pen for pictures; on the empty canvas the plain pen, as the child draws its own lines.
     private var defaultPen = Tool.insidePen
+    /// After a color-by-number picture is finished: a moment to admire it, then the pictures to color next.
+    private var whatNext: DispatchWorkItem?
 
     private var isMirror: Bool { if case .mirror = mode { return true } else { return false } }
 
@@ -131,7 +133,10 @@ final class PaintViewController: SkyViewController {
         ])
 
         paintView.onWrongColor = { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
-        paintView.onAllNumbersDone = { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+        paintView.onAllNumbersDone = { [weak self] in
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            self?.numbersDone()
+        }
 
         defaultPen = picture != nil ? .insidePen : .pen
         selectTool(numbers != nil ? .fill : defaultPen)
@@ -400,6 +405,55 @@ final class PaintViewController: SkyViewController {
         present(menu, animated: true)
     }
 
+    /// The last numbered area is filled: the picture is kept in the photo library, and after the
+    /// sparkles the next pictures are offered.
+    private func numbersDone() {
+        guard case .numbers(let index) = mode else { return }
+        NumberProgress.markNumbersDone(index)
+        save()
+        whatNext?.cancel()
+        let item = DispatchWorkItem { [weak self] in self?.showWhatNext(after: index) }
+        whatNext = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.6, execute: item)
+    }
+
+    /// Big cards with other pictures to color; tapping beside them or "keep painting" stays on this one.
+    private func showWhatNext(after index: Int) {
+        guard view.window != nil, presentedViewController == nil else { return }
+        let done = NumberProgress.numbersDone()
+        let menu = MenuViewController(title: tr("what_next"), maxWidth: 560) { [weak self] menu in
+            let grid = choiceGrid(NumberProgress.nextNumberPictures(after: index, done: done), columns: 3) { next in
+                let card = PictureButton(thumbnail: .numbers(numberPictures[next]), finished: done.contains(next))
+                card.accessibilityLabel = tr("color_by_number")
+                card.addAction(UIAction { [weak self, weak menu] _ in
+                    menu?.dismiss(animated: true) { self?.openNumbers(next) }
+                }, for: .touchUpInside)
+                return card
+            }
+            let keep = PillButton(icon: "ic_fill", title: tr("keep_painting"))
+            keep.addAction(UIAction { [weak menu] _ in menu?.close() }, for: .touchUpInside)
+            let keepRow = UIStackView(arrangedSubviews: [UIView(), keep, UIView()])
+            keepRow.axis = .horizontal
+            keepRow.distribution = .equalCentering
+            let column = UIStackView(arrangedSubviews: [grid, keepRow])
+            column.axis = .vertical
+            column.spacing = 14
+            return column
+        }
+        present(menu, animated: true)
+    }
+
+    /// Replaces this screen with another color-by-number picture, as connect the dots does.
+    private func openNumbers(_ index: Int) {
+        guard let navigation = navigationController, navigation.topViewController === self else { return }
+        let fade = CATransition()
+        fade.type = .fade
+        fade.duration = 0.3
+        navigation.view.layer.add(fade, forKey: nil)
+        let paint: UIViewController = PaintViewController(mode: .numbers(index))
+        navigation.setViewControllers(Array(navigation.viewControllers.dropLast()) + [paint], animated: false)
+    }
+
     /// Stores the picture as PNG in the photo library.
     private func save() {
         guard let image = paintView.export(), let data = image.pngData() else { return }
@@ -418,6 +472,109 @@ final class PaintViewController: SkyViewController {
 
     private func saved(_ success: Bool) {
         showToast(tr(success ? "saved" : "save_failed"), in: view)
+    }
+}
+
+/// A picture on a white rounded square, with a star when it was already colored to the end.
+final class PictureButton: UIControl {
+    init(thumbnail: Thumbnail, finished: Bool) {
+        super.init(frame: .zero)
+        backgroundColor = .white
+        layer.cornerRadius = 20
+        layer.shadowColor = UIColor.black.cgColor
+        layer.shadowOpacity = 0.25
+        layer.shadowRadius = 4
+        layer.shadowOffset = CGSize(width: 0, height: 2)
+        let image = ThumbnailView(thumbnail)
+        addSubview(image)
+        image.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            image.topAnchor.constraint(equalTo: topAnchor, constant: 2),
+            image.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -2),
+            image.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 2),
+            image.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -2),
+        ])
+        if finished { FinishedStar.add(to: self, size: 28) }
+        isAccessibilityElement = true
+        accessibilityTraits = .button
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override var isHighlighted: Bool {
+        didSet { alpha = isHighlighted ? 0.75 : 1 }
+    }
+}
+
+/// An icon and a short text on a pill.
+final class PillButton: UIControl {
+    init(icon: String, title: String) {
+        super.init(frame: .zero)
+        backgroundColor = UIColor(argb: Sky.surface2)
+        let image = DrawableView(icon)
+        image.pin(size: 34)
+        let stack = UIStackView(arrangedSubviews: [image, label(title, font: Sky.bold(17), color: Sky.ink)])
+        stack.axis = .horizontal
+        stack.alignment = .center
+        stack.spacing = 8
+        stack.isUserInteractionEnabled = false
+        addSubview(stack)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            heightAnchor.constraint(equalToConstant: 52),
+            stack.centerYAnchor.constraint(equalTo: centerYAnchor),
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 14),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -20),
+        ])
+        isAccessibilityElement = true
+        accessibilityTraits = .button
+        accessibilityLabel = title
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        layer.cornerRadius = bounds.height / 2
+    }
+
+    override var isHighlighted: Bool {
+        didSet { alpha = isHighlighted ? 0.75 : 1 }
+    }
+}
+
+/// A golden star in the corner of a picture that was already colored to the end.
+final class FinishedStar: UIView {
+    private let renderer = StrokeRenderer()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .clear
+        isOpaque = false
+        contentMode = .redraw
+        isUserInteractionEnabled = false
+        renderer.ink = .color(0xFFFF_C107)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    /// Puts a star into the top right corner of `view`.
+    static func add(to view: UIView, size: CGFloat) {
+        let star = FinishedStar()
+        view.addSubview(star)
+        star.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            star.topAnchor.constraint(equalTo: view.topAnchor, constant: 4),
+            star.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -4),
+            star.widthAnchor.constraint(equalToConstant: size),
+            star.heightAnchor.constraint(equalToConstant: size),
+        ])
+    }
+
+    override func draw(_ rect: CGRect) {
+        guard let ctx = UIGraphicsGetCurrentContext() else { return }
+        let s = min(bounds.width, bounds.height)
+        renderer.stamp(ctx, Stamp.star.shape, at: CGPoint(x: bounds.midX, y: bounds.midY), radius: s * 0.48)
     }
 }
 

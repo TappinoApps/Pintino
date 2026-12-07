@@ -51,6 +51,9 @@
     <string name="stamp_fish">Fish</string>
     <string name="connect_dots">Connect the dots</string>
     <string name="color_by_number">Color by number</string>
+    <string name="what_next">Color another one?</string>
+    <string name="keep_painting">Keep painting</string>
+    <string name="finished">Done</string>
     <string name="trace">Trace</string>
     <string name="trace_letters">Letters</string>
     <string name="trace_numbers">Numbers</string>

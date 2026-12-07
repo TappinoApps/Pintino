@@ -23,6 +23,9 @@ import android.widget.TextView
  */
 class PictureSelectActivity : Activity() {
 
+    /** The color-by-number pictures shown with a star; when it changes, the screen is built anew. */
+    private var shownDone: Set<Int>? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         useStarrySky()
@@ -47,8 +50,9 @@ class PictureSelectActivity : Activity() {
 
             MODE_NUMBERS -> {
                 header(R.string.color_by_number)
+                val done = NumberProgress.numbersDone(this).also { shownDone = it }
                 addGrid(content, NUMBER_PICTURES.indices.toList()) { index ->
-                    card(NumberPreview(this, NUMBER_PICTURES[index]), null) {
+                    card(NumberPreview(this, NUMBER_PICTURES[index]), null, finished = index in done) {
                         startActivity(
                             Intent(this, PaintActivity::class.java)
                                 .putExtra(PaintActivity.EXTRA_PICTURE, NUMBER_PICTURES[index].picture)
@@ -115,6 +119,12 @@ class PictureSelectActivity : Activity() {
         })
     }
 
+    override fun onResume() {
+        super.onResume()
+        val shown = shownDone ?: return
+        if (NumberProgress.numbersDone(this) != shown) recreate()
+    }
+
     /** Lays the cells out in rows; wider screens (tablets, landscape) get more columns. */
     private fun <T> addGrid(content: LinearLayout, items: List<T>, cell: (T) -> View) {
         val width = minOf(resources.configuration.screenWidthDp, 720) - 16
@@ -131,21 +141,30 @@ class PictureSelectActivity : Activity() {
         }
     }
 
-    /** A card with the picture on a white rounded square, optionally with a label below. */
-    private fun card(picture: Drawable, label: Int?, onClick: () -> Unit): View =
+    /** A card with the picture on a white rounded square, optionally with a label below and a star for a finished picture. */
+    private fun card(picture: Drawable, label: Int?, finished: Boolean = false, onClick: () -> Unit): View =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = roundedBackground(Sky.SURFACE, 22)
             elevation = dp(4).toFloat()
             setPadding(dp(10), dp(10), dp(10), dp(10))
             setOnClickListener { onClick() }
-            addView(SquareImageView(context).apply {
+            val image = SquareImageView(context).apply {
                 setImageDrawable(picture)
                 setBackgroundColor(Color.WHITE)
                 roundCorners(dp(16).toFloat())
                 val pad = dp(8)
                 setPadding(pad, pad, pad, pad)
-            })
+            }
+            if (finished) {
+                addView(FrameLayout(context).apply {
+                    addView(image)
+                    addView(FinishedStar(context).apply { contentDescription = getString(R.string.finished) },
+                        FrameLayout.LayoutParams(dp(30), dp(30), Gravity.TOP or Gravity.END).apply { setMargins(dp(4), dp(4), dp(4), dp(4)) })
+                })
+            } else {
+                addView(image)
+            }
             if (label != null) addView(TextView(context).apply {
                 setText(label)
                 textSize = 17f
@@ -171,7 +190,7 @@ class PictureSelectActivity : Activity() {
     }
 }
 
-private class SquareImageView(context: Context) : ImageView(context) {
+class SquareImageView(context: Context) : ImageView(context) {
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         super.onMeasure(widthMeasureSpec, widthMeasureSpec)
     }

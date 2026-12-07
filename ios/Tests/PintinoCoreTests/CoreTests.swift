@@ -3,6 +3,22 @@ import XCTest
 @testable import PintinoCore
 
 final class CoreTests: XCTestCase {
+    func testNextNumberPicturesOffersUnfinishedFirst() {
+        XCTAssertEqual(NumberProgress.nextNumberPictures(after: 2, done: [], total: 8), [3, 4, 5])
+        XCTAssertEqual(NumberProgress.nextNumberPictures(after: 6, done: [7, 0], total: 8), [1, 2, 3])
+        XCTAssertEqual(NumberProgress.nextNumberPictures(after: 0, done: [0, 2, 3, 4, 5, 6], total: 8), [1, 7, 2])
+    }
+
+    func testProgressRemembersFinishedPictures() {
+        let defaults = UserDefaults(suiteName: "progress-test")!
+        defaults.removePersistentDomain(forName: "progress-test")
+        NumberProgress.markNumbersDone(3, defaults)
+        NumberProgress.markNumbersDone(1, defaults)
+        NumberProgress.markNumbersDone(3, defaults)
+        XCTAssertEqual(NumberProgress.numbersDone(defaults), [1, 3])
+        defaults.removePersistentDomain(forName: "progress-test")
+    }
+
     private var drawables: URL {
         URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .appendingPathComponent("../../Sources/Pintino/Resources/drawable").standardized

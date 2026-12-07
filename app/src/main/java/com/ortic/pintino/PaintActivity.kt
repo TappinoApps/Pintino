@@ -55,6 +55,12 @@ class PaintActivity : Activity() {
     /** The inside pen for pictures; on the empty canvas the plain pen, as the child draws its own lines. */
     private var defaultPen = Tool.INSIDE_PEN
 
+    /** Color by number: the index of the picture in [NUMBER_PICTURES], or -1. */
+    private var numbersIndex = -1
+
+    /** After a color-by-number picture is finished: a moment to admire it, then the pictures to color next. */
+    private val showWhatNext = Runnable { if (!isFinishing && !isDestroyed) showWhatNext() }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         useStarrySky()
@@ -62,11 +68,13 @@ class PaintActivity : Activity() {
         val picture = intent.getIntExtra(EXTRA_PICTURE, 0)
         val dots = DOT_PUZZLES.getOrNull(intent.getIntExtra(EXTRA_DOTS, -1))
         val numbers = NUMBER_PICTURES.getOrNull(intent.getIntExtra(EXTRA_NUMBERS, -1))
+        if (numbers != null) numbersIndex = intent.getIntExtra(EXTRA_NUMBERS, -1)
         mirror = intent.getBooleanExtra(EXTRA_MIRROR, false) && picture == 0 && dots == null && numbers == null
         paintView = PaintView(this).apply {
             pictureRes = picture
             extraOutline = dots?.path()
             numberAreas = numbers?.areas.orEmpty()
+            onAllNumbersDone = ::numbersDone
         }
         val title = when {
             numbers != null -> R.string.color_by_number
@@ -112,6 +120,11 @@ class PaintActivity : Activity() {
         selectSize(1)
         if (mirror) selectMirror(2)
         selectColor(numbers?.colors?.first() ?: if (picture != 0) COLORS[0] else Color.BLACK)
+    }
+
+    override fun onDestroy() {
+        paintView.removeCallbacks(showWhatNext)
+        super.onDestroy()
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -421,6 +434,68 @@ class PaintActivity : Activity() {
         return grid
     }
 
+    /** The last numbered area is filled: the picture is kept in the gallery, and after the sparkles the next pictures are offered. */
+    private fun numbersDone() {
+        if (numbersIndex < 0) return
+        NumberProgress.markNumbersDone(this, numbersIndex)
+        save()
+        paintView.removeCallbacks(showWhatNext)
+        paintView.postDelayed(showWhatNext, WHAT_NEXT_DELAY)
+    }
+
+    /** Big cards with other pictures to color; tapping beside them or "keep painting" stays on this one. */
+    private fun showWhatNext() {
+        showMenu(R.string.what_next, maxWidth = dp(560)) { dialog ->
+            val column = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                noClipping()
+            }
+            val done = NumberProgress.numbersDone(this)
+            column.addView(choiceGrid(NumberProgress.nextNumberPictures(this, numbersIndex), columns = 3) { index ->
+                FrameLayout(this).apply {
+                    background = ripple(roundedBackground(Color.WHITE, 20), roundedBackground(Color.WHITE, 20))
+                    elevation = dp(4).toFloat()
+                    contentDescription = getString(R.string.color_by_number)
+                    addView(SquareImageView(context).apply {
+                        setImageDrawable(NumberPreview(context, NUMBER_PICTURES[index]))
+                        val pad = dp(10)
+                        setPadding(pad, pad, pad, pad)
+                    })
+                    if (index in done) addView(FinishedStar(context), FrameLayout.LayoutParams(dp(28), dp(28), Gravity.TOP or Gravity.END).apply {
+                        setMargins(dp(4), dp(4), dp(4), dp(4))
+                    })
+                    setOnClickListener {
+                        dialog.dismiss()
+                        startActivity(
+                            Intent(this@PaintActivity, PaintActivity::class.java)
+                                .putExtra(EXTRA_PICTURE, NUMBER_PICTURES[index].picture)
+                                .putExtra(EXTRA_NUMBERS, index),
+                        )
+                        @Suppress("DEPRECATION")
+                        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+                        finish()
+                    }
+                }
+            })
+            column.addView(TextView(this).apply {
+                setText(R.string.keep_painting)
+                textSize = 17f
+                typeface = Sky.BOLD
+                setTextColor(Sky.INK)
+                gravity = Gravity.CENTER_VERTICAL
+                setCompoundDrawablesRelative(getDrawable(R.drawable.ic_fill)!!.apply { setBounds(0, 0, dp(34), dp(34)) }, null, null, null)
+                compoundDrawablePadding = dp(8)
+                background = ripple(pill(Sky.SURFACE_2), pill(Sky.SURFACE_2))
+                setPadding(dp(14), dp(6), dp(20), dp(6))
+                setOnClickListener { dialog.dismiss() }
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(52)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                topMargin = dp(14)
+            })
+            column
+        }
+    }
+
     /** Stores the picture as PNG in the device gallery (Pictures/Pintino). */
     private fun save() {
         val bitmap = paintView.export() ?: return
@@ -459,6 +534,8 @@ class PaintActivity : Activity() {
 
         /** Mirror painting on an empty canvas. */
         const val EXTRA_MIRROR = "mirror"
+
+        private const val WHAT_NEXT_DELAY = 2600L
 
         private val PEN_SIZE_NAMES = intArrayOf(R.string.size_thin, R.string.size_medium, R.string.size_thick)
         private val STAMP_SIZE_NAMES = intArrayOf(R.string.size_small, R.string.size_medium, R.string.size_large)

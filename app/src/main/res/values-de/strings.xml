@@ -50,6 +50,9 @@
     <string name="stamp_fish">Fisch</string>
     <string name="connect_dots">Punkte verbinden</string>
     <string name="color_by_number">Malen nach Zahlen</string>
+    <string name="what_next">Noch eins ausmalen?</string>
+    <string name="keep_painting">Weitermalen</string>
+    <string name="finished">Fertig</string>
     <string name="trace">Nachfahren</string>
     <string name="trace_letters">Buchstaben</string>
     <string name="trace_numbers">Zahlen</string>

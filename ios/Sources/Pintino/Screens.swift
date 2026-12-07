@@ -185,6 +185,7 @@ final class PictureSelectViewController: SkyViewController {
     private struct Item {
         let thumbnail: Thumbnail
         let label: String?
+        var finished = false
         let open: () -> UIViewController
     }
 
@@ -202,8 +203,9 @@ final class PictureSelectViewController: SkyViewController {
         case .dots:
             return dotPuzzles.indices.map { i in Item(thumbnail: .dots(dotPuzzles[i]), label: nil) { DotsViewController(index: i) } }
         case .numbers:
+            let done = NumberProgress.numbersDone()
             return numberPictures.indices.map { i in
-                Item(thumbnail: .numbers(numberPictures[i]), label: nil) { PaintViewController(mode: .numbers(i)) }
+                Item(thumbnail: .numbers(numberPictures[i]), label: nil, finished: done.contains(i)) { PaintViewController(mode: .numbers(i)) }
             }
         case .trace:
             if let c = category {
@@ -244,6 +246,14 @@ final class PictureSelectViewController: SkyViewController {
         addColumn(column, to: view, maxWidth: 736, scrolling: true, padding: 16)
     }
 
+    /// The color-by-number pictures shown with a star; when it changes, the grid is built anew.
+    private var shownDone: Set<Int>?
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        if mode == .numbers, columns > 0, shownDone != NumberProgress.numbersDone() { buildGrid() }
+    }
+
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         // Wider screens (tablets, landscape) get more columns.
@@ -257,6 +267,7 @@ final class PictureSelectViewController: SkyViewController {
 
     private func buildGrid() {
         grid.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        if mode == .numbers { shownDone = NumberProgress.numbersDone() }
         let all = items
         for start in stride(from: 0, to: all.count, by: columns) {
             let row = UIStackView()
@@ -267,7 +278,7 @@ final class PictureSelectViewController: SkyViewController {
             for i in start..<start + columns {
                 if i < all.count {
                     let item = all[i]
-                    row.addArrangedSubview(Card(thumbnail: item.thumbnail, label: item.label) { [weak self] in
+                    row.addArrangedSubview(Card(thumbnail: item.thumbnail, label: item.label, finished: item.finished) { [weak self] in
                         self?.navigationController?.pushViewController(item.open(), animated: true)
                     })
                 } else {
@@ -279,9 +290,9 @@ final class PictureSelectViewController: SkyViewController {
     }
 }
 
-/// A card with the picture on a white rounded square, optionally with a label below.
+/// A card with the picture on a white rounded square, optionally with a label below and a star for a finished picture.
 private final class Card: UIControl {
-    init(thumbnail: Thumbnail, label text: String?, action: @escaping () -> Void) {
+    init(thumbnail: Thumbnail, label text: String?, finished: Bool = false, action: @escaping () -> Void) {
         super.init(frame: .zero)
         backgroundColor = UIColor(argb: Sky.surface)
         layer.cornerRadius = 22
@@ -314,9 +325,10 @@ private final class Card: UIControl {
             stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
             stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
         ])
+        if finished { FinishedStar.add(to: image, size: 30) }
         isAccessibilityElement = true
         accessibilityTraits = .button
-        accessibilityLabel = text
+        accessibilityLabel = text ?? (finished ? tr("finished") : nil)
         addAction(UIAction { _ in action() }, for: .touchUpInside)
     }
 
