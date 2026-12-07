@@ -7,14 +7,14 @@ plugins {
 
 android {
     namespace = "com.ortic.pintino"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.ortic.pintino"
         minSdk = 29
-        targetSdk = 35
-        versionCode = 6
-        versionName = "1.5"
+        targetSdk = 36
+        versionCode = 7
+        versionName = "1.6"
     }
 
     // A debug key kept in the repository, so that APKs built on any machine or in CI
