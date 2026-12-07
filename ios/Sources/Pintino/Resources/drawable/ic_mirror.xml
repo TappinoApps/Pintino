@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mirror painting: a butterfly whose two halves mirror each other across a dashed line. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#FFE66D"
+        android:pathData="M23,4 h2 v4 h-2 Z M23,11 h2 v4 h-2 Z M23,18 h2 v4 h-2 Z
+            M23,25 h2 v4 h-2 Z M23,32 h2 v4 h-2 Z M23,39 h2 v4 h-2 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M21,22 C17,10 6,6 5,14 C4,21 12,24 21,24 Z
+            M21,26 C13,26 7,30 9,37 C11,42 18,38 21,28 Z
+            M27,22 C31,10 42,6 43,14 C44,21 36,24 27,24 Z
+            M27,26 C35,26 41,30 39,37 C37,42 30,38 27,28 Z" />
+    <path
+        android:fillColor="#FF6FB5"
+        android:pathData="M8.5,15 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 Z
+            M33.5,15 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 Z" />
+</vector>

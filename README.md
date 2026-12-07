@@ -105,6 +105,38 @@ Plain Kotlin on the Android framework, without external libraries.
 2. Add it to a topic in the `CATEGORIES` list in `Ui.kt`, at the place that matches
    how hard it is (simple pictures first).
 
+## iOS
+
+The `ios/` folder holds an iOS version (iPhone and iPad, iOS 17 or newer) with the same screens
+and features, written in Swift with UIKit and built with [xtool](https://xtool.sh), so it builds
+on Linux and Windows (WSL) as well as on a Mac, without Xcode projects.
+
+| Path | Contents |
+| --- | --- |
+| `ios/Sources/PintinoCore/` | Everything without UIKit: path data and vector drawable parsing, flood fill, game data, texts. Also builds and is tested on Linux |
+| `ios/Sources/Pintino/` | The app: screens, drawing surface, stamps, wallpapers, games |
+| `ios/Sources/Pintino/Resources/drawable/` | Copies of the Android drawables, which the app draws itself |
+| `ios/scripts/sync_resources.py` | Copies the drawables and generates `Strings.swift` from the Android `strings.xml` files |
+| `ios/scripts/make_icon.py` | Renders the launcher icon as `ios/Resources/AppIcon.png` |
+
+The Android resources stay the source: after adding a picture or a text there, run
+`python3 ios/scripts/sync_resources.py` and add the picture to `categories` in
+`ios/Sources/PintinoCore/Games.swift`.
+
+Build and run on a connected iPhone or iPad:
+
+```bash
+xtool setup        # once: Apple ID sign-in and the iOS SDK from Xcode.xip
+cd ios
+xtool dev          # builds, signs and installs on the connected device
+```
+
+The core and its tests also run with a plain Swift toolchain, without the iOS SDK:
+
+```bash
+cd ios && swift test
+```
+
 ## Known limitations
 
 - Leaving the paint screen discards an unsaved drawing without a warning.
