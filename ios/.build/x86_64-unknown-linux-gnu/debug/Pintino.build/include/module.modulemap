@@ -1,0 +1,3 @@
+module Pintino {
+    header "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/include/Pintino-Swift.h"
+}

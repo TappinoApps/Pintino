@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Connect the dots: the details drawn from the start; the dots and their line are in Games.kt. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="200"
+    android:viewportHeight="200">
+    <path
+        android:strokeColor="#000000"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M50,95 H150 M88,170 V132 H112 V170 M62,110 H84 V130 H62 Z M73,110 V130 M62,120 H84 M116,110 H138 V130 H116 Z M127,110 V130 M116,120 H138 M0,170 H50 M150,170 H200 M152,32 a13,13 0 1,0 26,0 a13,13 0 1,0 -26,0 Z" />
+</vector>

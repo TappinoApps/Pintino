@@ -1,4 +1,4 @@
-# Maliapp
+# Pintino
 
 A simple Android app for coloring pictures and painting, made for children.
 
@@ -43,12 +43,12 @@ A simple Android app for coloring pictures and painting, made for children.
   stamps. The fill bucket has no size.
 - **Starry Night look**: a calm deep-blue sky with stars behind every screen, a floating tool dock
   and the picture on a glowing white board.
-- **Save** stores the picture as PNG in the gallery under `Pictures/Maliapp`.
+- **Save** stores the picture as PNG in the gallery under `Pictures/Pintino`.
 - English and German texts; the tools are icons only, so no reading is needed.
 
 ## Download
 
-Ready-made APKs are on the [releases page](https://github.com/ortic/MaliApp/releases).
+Ready-made APKs are on the [releases page](https://github.com/ortic/Pintino/releases).
 Download the `.apk` on an Android phone and open it to install; Android will ask you
 to allow installing apps from the browser or file manager first.
 
@@ -86,14 +86,14 @@ Plain Kotlin on the Android framework, without external libraries.
 
 | Path | Contents |
 | --- | --- |
-| `app/src/main/java/com/ortic/maliapp/MainActivity.kt` | Start screen |
-| `app/src/main/java/com/ortic/maliapp/PictureSelectActivity.kt` | Topics, then the pictures of one topic |
-| `app/src/main/java/com/ortic/maliapp/PaintActivity.kt` | Paint screen: toolbar, colors, wallpaper and stamp menus, sizes, saving |
-| `app/src/main/java/com/ortic/maliapp/PaintView.kt` | Drawing surface: strokes, stamps, flood fill by paint id, coloring-pen mask, sparkles, undo |
-| `app/src/main/java/com/ortic/maliapp/StrokeRenderer.kt` | Draws strokes and stamps in a color or wallpaper |
-| `app/src/main/java/com/ortic/maliapp/Wallpaper.kt` | The wallpaper patterns, drawn as seamless tiles |
-| `app/src/main/java/com/ortic/maliapp/Stamp.kt` | The stamp shapes |
-| `app/src/main/java/com/ortic/maliapp/Ui.kt` | Topics and their pictures |
+| `app/src/main/java/com/ortic/pintino/MainActivity.kt` | Start screen |
+| `app/src/main/java/com/ortic/pintino/PictureSelectActivity.kt` | Topics, then the pictures of one topic |
+| `app/src/main/java/com/ortic/pintino/PaintActivity.kt` | Paint screen: toolbar, colors, wallpaper and stamp menus, sizes, saving |
+| `app/src/main/java/com/ortic/pintino/PaintView.kt` | Drawing surface: strokes, stamps, flood fill by paint id, coloring-pen mask, sparkles, undo |
+| `app/src/main/java/com/ortic/pintino/StrokeRenderer.kt` | Draws strokes and stamps in a color or wallpaper |
+| `app/src/main/java/com/ortic/pintino/Wallpaper.kt` | The wallpaper patterns, drawn as seamless tiles |
+| `app/src/main/java/com/ortic/pintino/Stamp.kt` | The stamp shapes |
+| `app/src/main/java/com/ortic/pintino/Ui.kt` | Topics and their pictures |
 | `app/src/main/res/drawable/pic_*.xml` | Coloring pictures |
 | `app/src/main/res/drawable/ic_*.xml` | Icons |
 
@@ -108,8 +108,7 @@ Plain Kotlin on the Android framework, without external libraries.
 ## Known limitations
 
 - Leaving the paint screen discards an unsaved drawing without a warning.
-- Releases are debug builds signed with the debug key in this repository. Publishing
-  to an app store needs a proper release build with a private signing key.
+- GitHub releases are debug builds signed with the debug key in this repository.
 
 ## Publishing a release
 
@@ -119,3 +118,20 @@ Pushing a version tag builds the APK on GitHub Actions and publishes it as a rel
 git tag v1.1
 git push origin v1.1
 ```
+
+## Google Play
+
+Google Play needs an app bundle signed with a private upload key. Create the key once
+(keep `upload.jks` and its passwords backed up; they are ignored by git), then fill in
+`keystore.properties` from `keystore.properties.example`:
+
+```bash
+keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
+cp keystore.properties.example keystore.properties   # then enter the passwords
+./gradlew bundleRelease
+```
+
+The bundle is `app/build/outputs/bundle/release/app-release.aab`. Raise `versionCode` in
+`app/build.gradle.kts` for every upload. In CI, the `PINTINO_UPLOAD_*` environment variables
+can be used instead of `keystore.properties`. The privacy policy for the store listing is
+[docs/privacy-policy.md](docs/privacy-policy.md).

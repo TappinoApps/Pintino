@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "maliapp"
+rootProject.name = "pintino"
 include(":app")

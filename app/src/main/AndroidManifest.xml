@@ -7,7 +7,7 @@
         android:label="@string/app_name"
         android:largeHeap="true"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Maliapp">
+        android:theme="@style/Theme.Pintino">
 
         <activity
             android:name=".MainActivity"

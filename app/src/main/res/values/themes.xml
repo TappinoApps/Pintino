@@ -2,7 +2,7 @@
     <color name="background">#141A3A</color>
     <color name="icon_background">#FFB300</color>
 
-    <style name="Theme.Maliapp" parent="android:Theme.Material.NoActionBar">
+    <style name="Theme.Pintino" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/background</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>

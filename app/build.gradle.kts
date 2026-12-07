@@ -1,14 +1,16 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
 
 android {
-    namespace = "com.ortic.maliapp"
+    namespace = "com.ortic.pintino"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.ortic.maliapp"
+        applicationId = "com.ortic.pintino"
         minSdk = 29
         targetSdk = 35
         versionCode = 6
@@ -23,6 +25,31 @@ android {
             storePassword = "android"
             keyAlias = "androiddebugkey"
             keyPassword = "android"
+        }
+
+        // The upload key for Google Play. It is never committed: its location and passwords
+        // come from keystore.properties in the project root (see keystore.properties.example)
+        // or from the PINTINO_UPLOAD_* environment variables (for CI).
+        val keystoreProps = Properties().apply {
+            val f = rootProject.file("keystore.properties")
+            if (f.exists()) f.inputStream().use { load(it) }
+        }
+        fun setting(key: String, env: String): String? =
+            keystoreProps.getProperty(key) ?: System.getenv(env)
+        val uploadStore = setting("storeFile", "PINTINO_UPLOAD_STORE_FILE")
+        if (uploadStore != null) {
+            create("upload") {
+                storeFile = rootProject.file(uploadStore)
+                storePassword = setting("storePassword", "PINTINO_UPLOAD_STORE_PASSWORD")
+                keyAlias = setting("keyAlias", "PINTINO_UPLOAD_KEY_ALIAS")
+                keyPassword = setting("keyPassword", "PINTINO_UPLOAD_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        getByName("release") {
+            signingConfig = signingConfigs.findByName("upload")
         }
     }
 

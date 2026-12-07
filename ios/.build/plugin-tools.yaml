@@ -1,0 +1,204 @@
+client:
+  name: basic
+  file-system: device-agnostic
+tools: {}
+targets:
+  "PackageStructure": ["<PackageStructure>"]
+  "Pintino-x86_64-unknown-linux-gnu-debug.module": ["<Pintino-x86_64-unknown-linux-gnu-debug.module>"]
+  "PintinoCore-x86_64-unknown-linux-gnu-debug.module": ["<PintinoCore-x86_64-unknown-linux-gnu-debug.module>"]
+  "PintinoCoreTests-x86_64-unknown-linux-gnu-debug.module": ["<PintinoCoreTests-x86_64-unknown-linux-gnu-debug.module>"]
+  "PintinoPackageDiscoveredTests-x86_64-unknown-linux-gnu-debug.module": ["<PintinoPackageDiscoveredTests-x86_64-unknown-linux-gnu-debug.module>"]
+  "PintinoPackageTests-x86_64-unknown-linux-gnu-debug.module": ["<PintinoPackageTests-x86_64-unknown-linux-gnu-debug.module>"]
+  "PintinoPackageTests-x86_64-unknown-linux-gnu-debug.test": ["<PintinoPackageTests-x86_64-unknown-linux-gnu-debug.test>"]
+  "main": ["<Pintino-x86_64-unknown-linux-gnu-debug.module>","<PintinoCore-x86_64-unknown-linux-gnu-debug.module>"]
+  "test": ["<Pintino-x86_64-unknown-linux-gnu-debug.module>","<PintinoCore-x86_64-unknown-linux-gnu-debug.module>","<PintinoCoreTests-x86_64-unknown-linux-gnu-debug.module>","<PintinoPackageTests-x86_64-unknown-linux-gnu-debug.test>"]
+default: "main"
+nodes:
+  "/home/agora/projects/pintino/ios/Sources/Pintino/":
+    is-directory-structure: true
+    content-exclusion-patterns: [".git",".build"]
+  "/home/agora/projects/pintino/ios/Sources/PintinoCore/":
+    is-directory-structure: true
+    content-exclusion-patterns: [".git",".build"]
+  "/home/agora/projects/pintino/ios/Tests/PintinoCoreTests/":
+    is-directory-structure: true
+    content-exclusion-patterns: [".git",".build"]
+commands:
+  "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/Pintino.swiftmodule.o":
+    tool: shell
+    inputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Modules/Pintino.swiftmodule"]
+    outputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/Pintino.swiftmodule.o"]
+    description: "Wrapping AST for Pintino for debugging"
+    args: ["/home/agora/tools/swift-6.2.1-RELEASE-ubuntu24.04/usr/bin/swiftc","-modulewrap","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Modules/Pintino.swiftmodule","-o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/Pintino.swiftmodule.o","-target","x86_64-unknown-linux-gnu"]
+
+  "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/sources":
+    tool: write-auxiliary-file
+    inputs: ["<sources-file-list>","/home/agora/projects/pintino/ios/Sources/Pintino/GameViews.swift","/home/agora/projects/pintino/ios/Sources/Pintino/Graphics.swift","/home/agora/projects/pintino/ios/Sources/Pintino/PaintView.swift","/home/agora/projects/pintino/ios/Sources/Pintino/PaintViewController.swift","/home/agora/projects/pintino/ios/Sources/Pintino/Screens.swift","/home/agora/projects/pintino/ios/Sources/Pintino/Shapes.swift","/home/agora/projects/pintino/ios/Sources/Pintino/Theme.swift","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/DerivedSources/resource_bundle_accessor.swift"]
+    outputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/sources"]
+    description: "Write auxiliary file /home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/sources"
+
+  "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCore.build/PintinoCore.swiftmodule.o":
+    tool: shell
+    inputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Modules/PintinoCore.swiftmodule"]
+    outputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCore.build/PintinoCore.swiftmodule.o"]
+    description: "Wrapping AST for PintinoCore for debugging"
+    args: ["/home/agora/tools/swift-6.2.1-RELEASE-ubuntu24.04/usr/bin/swiftc","-modulewrap","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Modules/PintinoCore.swiftmodule","-o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCore.build/PintinoCore.swiftmodule.o","-target","x86_64-unknown-linux-gnu"]
+
+  "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCore.build/sources":
+    tool: write-auxiliary-file
+    inputs: ["<sources-file-list>","/home/agora/projects/pintino/ios/Sources/PintinoCore/Games.swift","/home/agora/projects/pintino/ios/Sources/PintinoCore/Geometry.swift","/home/agora/projects/pintino/ios/Sources/PintinoCore/Localization.swift","/home/agora/projects/pintino/ios/Sources/PintinoCore/Pixels.swift","/home/agora/projects/pintino/ios/Sources/PintinoCore/Strings.swift","/home/agora/projects/pintino/ios/Sources/PintinoCore/VectorDrawable.swift"]
+    outputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCore.build/sources"]
+    description: "Write auxiliary file /home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCore.build/sources"
+
+  "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCoreTests.build/PintinoCoreTests.swiftmodule.o":
+    tool: shell
+    inputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Modules/PintinoCoreTests.swiftmodule"]
+    outputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCoreTests.build/PintinoCoreTests.swiftmodule.o"]
+    description: "Wrapping AST for PintinoCoreTests for debugging"
+    args: ["/home/agora/tools/swift-6.2.1-RELEASE-ubuntu24.04/usr/bin/swiftc","-modulewrap","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Modules/PintinoCoreTests.swiftmodule","-o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCoreTests.build/PintinoCoreTests.swiftmodule.o","-target","x86_64-unknown-linux-gnu"]
+
+  "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCoreTests.build/sources":
+    tool: write-auxiliary-file
+    inputs: ["<sources-file-list>","/home/agora/projects/pintino/ios/Tests/PintinoCoreTests/CoreTests.swift"]
+    outputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCoreTests.build/sources"]
+    description: "Write auxiliary file /home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCoreTests.build/sources"
+
+  "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageDiscoveredTests.build/PintinoPackageDiscoveredTests.swiftmodule.o":
+    tool: shell
+    inputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Modules/PintinoPackageDiscoveredTests.swiftmodule"]
+    outputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageDiscoveredTests.build/PintinoPackageDiscoveredTests.swiftmodule.o"]
+    description: "Wrapping AST for PintinoPackageDiscoveredTests for debugging"
+    args: ["/home/agora/tools/swift-6.2.1-RELEASE-ubuntu24.04/usr/bin/swiftc","-modulewrap","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Modules/PintinoPackageDiscoveredTests.swiftmodule","-o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageDiscoveredTests.build/PintinoPackageDiscoveredTests.swiftmodule.o","-target","x86_64-unknown-linux-gnu"]
+
+  "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageDiscoveredTests.build/sources":
+    tool: write-auxiliary-file
+    inputs: ["<sources-file-list>","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageDiscoveredTests.derived/PintinoCoreTests.swift","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageDiscoveredTests.derived/all-discovered-tests.swift"]
+    outputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageDiscoveredTests.build/sources"]
+    description: "Write auxiliary file /home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageDiscoveredTests.build/sources"
+
+  "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageDiscoveredTests.derived/all-discovered-tests.swift":
+    tool: test-discovery-tool
+    inputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCoreTests.build/CoreTests.swift.o"]
+    outputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageDiscoveredTests.derived/PintinoCoreTests.swift","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageDiscoveredTests.derived/all-discovered-tests.swift"]
+
+  "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageTests.build/PintinoPackageTests.swiftmodule.o":
+    tool: shell
+    inputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Modules/PintinoPackageTests.swiftmodule"]
+    outputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageTests.build/PintinoPackageTests.swiftmodule.o"]
+    description: "Wrapping AST for PintinoPackageTests for debugging"
+    args: ["/home/agora/tools/swift-6.2.1-RELEASE-ubuntu24.04/usr/bin/swiftc","-modulewrap","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Modules/PintinoPackageTests.swiftmodule","-o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageTests.build/PintinoPackageTests.swiftmodule.o","-target","x86_64-unknown-linux-gnu"]
+
+  "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageTests.build/sources":
+    tool: write-auxiliary-file
+    inputs: ["<sources-file-list>","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageTests.derived/runner.swift"]
+    outputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageTests.build/sources"]
+    description: "Write auxiliary file /home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageTests.build/sources"
+
+  "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageTests.derived/runner.swift":
+    tool: test-entry-point-tool
+    inputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Modules/PintinoPackageDiscoveredTests.swiftmodule"]
+    outputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageTests.derived/runner.swift"]
+
+  "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageTests.product/Objects.LinkFileList":
+    tool: write-auxiliary-file
+    inputs: ["<link-file-list>","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCore.build/Games.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCore.build/Geometry.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCore.build/Localization.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCore.build/PintinoCore.swiftmodule.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCore.build/Pixels.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCore.build/Strings.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCore.build/VectorDrawable.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCoreTests.build/CoreTests.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCoreTests.build/PintinoCoreTests.swiftmodule.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageDiscoveredTests.build/PintinoCoreTests.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageDiscoveredTests.build/PintinoPackageDiscoveredTests.swiftmodule.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageDiscoveredTests.build/all-discovered-tests.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageTests.build/PintinoPackageTests.swiftmodule.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageTests.build/runner.swift.o"]
+    outputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageTests.product/Objects.LinkFileList"]
+    description: "Write auxiliary file /home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageTests.product/Objects.LinkFileList"
+
+  "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino_Pintino.resources/drawable":
+    tool: copy-tool
+    inputs: ["/home/agora/projects/pintino/ios/Sources/Pintino/Resources/drawable/"]
+    outputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino_Pintino.resources/drawable/"]
+    description: "Copying /home/agora/projects/pintino/ios/Sources/Pintino/Resources/drawable"
+
+  "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/swift-version--119D94A0BDF24456.txt":
+    tool: write-auxiliary-file
+    inputs: ["<swift-get-version>","/home/agora/tools/swift-6.2.1-RELEASE-ubuntu24.04/usr/bin/swiftc"]
+    outputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/swift-version--119D94A0BDF24456.txt"]
+    always-out-of-date: "true"
+    description: "Write auxiliary file /home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/swift-version--119D94A0BDF24456.txt"
+
+  "<Pintino-x86_64-unknown-linux-gnu-debug.module>":
+    tool: phony
+    inputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/GameViews.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/Graphics.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/PaintView.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/PaintViewController.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/Screens.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/Shapes.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/Theme.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/resource_bundle_accessor.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Modules/Pintino.swiftmodule"]
+    outputs: ["<Pintino-x86_64-unknown-linux-gnu-debug.module>"]
+
+  "<PintinoCore-x86_64-unknown-linux-gnu-debug.module>":
+    tool: phony
+    inputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCore.build/Games.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCore.build/Geometry.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCore.build/Localization.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCore.build/Pixels.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCore.build/Strings.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCore.build/VectorDrawable.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Modules/PintinoCore.swiftmodule"]
+    outputs: ["<PintinoCore-x86_64-unknown-linux-gnu-debug.module>"]
+
+  "<PintinoCoreTests-x86_64-unknown-linux-gnu-debug.module>":
+    tool: phony
+    inputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCoreTests.build/CoreTests.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Modules/PintinoCoreTests.swiftmodule"]
+    outputs: ["<PintinoCoreTests-x86_64-unknown-linux-gnu-debug.module>"]
+
+  "<PintinoPackageDiscoveredTests-x86_64-unknown-linux-gnu-debug.module>":
+    tool: phony
+    inputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageDiscoveredTests.build/PintinoCoreTests.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageDiscoveredTests.build/all-discovered-tests.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Modules/PintinoPackageDiscoveredTests.swiftmodule"]
+    outputs: ["<PintinoPackageDiscoveredTests-x86_64-unknown-linux-gnu-debug.module>"]
+
+  "<PintinoPackageTests-x86_64-unknown-linux-gnu-debug.module>":
+    tool: phony
+    inputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageTests.build/runner.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Modules/PintinoPackageTests.swiftmodule"]
+    outputs: ["<PintinoPackageTests-x86_64-unknown-linux-gnu-debug.module>"]
+
+  "<PintinoPackageTests-x86_64-unknown-linux-gnu-debug.test>":
+    tool: phony
+    inputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageTests.xctest"]
+    outputs: ["<PintinoPackageTests-x86_64-unknown-linux-gnu-debug.test>"]
+
+  "C.Pintino-x86_64-unknown-linux-gnu-debug.module":
+    tool: shell
+    inputs: ["/home/agora/projects/pintino/ios/Sources/Pintino/GameViews.swift","/home/agora/projects/pintino/ios/Sources/Pintino/Graphics.swift","/home/agora/projects/pintino/ios/Sources/Pintino/PaintView.swift","/home/agora/projects/pintino/ios/Sources/Pintino/PaintViewController.swift","/home/agora/projects/pintino/ios/Sources/Pintino/Screens.swift","/home/agora/projects/pintino/ios/Sources/Pintino/Shapes.swift","/home/agora/projects/pintino/ios/Sources/Pintino/Theme.swift","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/DerivedSources/resource_bundle_accessor.swift","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/swift-version--119D94A0BDF24456.txt","<Pintino-x86_64-unknown-linux-gnu-debug.module-resources>","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Modules/PintinoCore.swiftmodule","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/sources"]
+    outputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/GameViews.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/Graphics.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/PaintView.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/PaintViewController.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/Screens.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/Shapes.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/Theme.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/resource_bundle_accessor.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Modules/Pintino.swiftmodule"]
+    description: "Compiling Swift Module 'Pintino' (8 sources)"
+    args: ["/home/agora/tools/swift-6.2.1-RELEASE-ubuntu24.04/usr/bin/swiftc","-module-name","Pintino","-emit-dependencies","-emit-module","-emit-module-path","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Modules/Pintino.swiftmodule","-output-file-map","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/output-file-map.json","-parse-as-library","-incremental","-c","@/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/sources","-I","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Modules","-target","x86_64-unknown-linux-gnu","-incremental","-enable-batch-mode","-serialize-diagnostics","-index-store-path","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/index/store","-Onone","-enable-testing","-j4","-DSWIFT_PACKAGE","-DDEBUG","-DSWIFT_MODULE_RESOURCE_BUNDLE_AVAILABLE","-module-cache-path","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/ModuleCache","-parseable-output","-parse-as-library","-emit-objc-header","-emit-objc-header-path","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/include/Pintino-Swift.h","-swift-version","5","-g","-Xcc","-fPIC","-Xcc","-g","-package-name","ios","-Xcc","-fno-omit-frame-pointer"]
+
+  "C.PintinoCore-x86_64-unknown-linux-gnu-debug.module":
+    tool: shell
+    inputs: ["/home/agora/projects/pintino/ios/Sources/PintinoCore/Games.swift","/home/agora/projects/pintino/ios/Sources/PintinoCore/Geometry.swift","/home/agora/projects/pintino/ios/Sources/PintinoCore/Localization.swift","/home/agora/projects/pintino/ios/Sources/PintinoCore/Pixels.swift","/home/agora/projects/pintino/ios/Sources/PintinoCore/Strings.swift","/home/agora/projects/pintino/ios/Sources/PintinoCore/VectorDrawable.swift","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/swift-version--119D94A0BDF24456.txt","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCore.build/sources"]
+    outputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCore.build/Games.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCore.build/Geometry.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCore.build/Localization.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCore.build/Pixels.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCore.build/Strings.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCore.build/VectorDrawable.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Modules/PintinoCore.swiftmodule"]
+    description: "Compiling Swift Module 'PintinoCore' (6 sources)"
+    args: ["/home/agora/tools/swift-6.2.1-RELEASE-ubuntu24.04/usr/bin/swiftc","-module-name","PintinoCore","-emit-dependencies","-emit-module","-emit-module-path","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Modules/PintinoCore.swiftmodule","-output-file-map","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCore.build/output-file-map.json","-parse-as-library","-incremental","-c","@/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCore.build/sources","-I","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Modules","-target","x86_64-unknown-linux-gnu","-incremental","-enable-batch-mode","-serialize-diagnostics","-index-store-path","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/index/store","-Onone","-enable-testing","-j4","-DSWIFT_PACKAGE","-DDEBUG","-DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE","-module-cache-path","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/ModuleCache","-parseable-output","-parse-as-library","-emit-objc-header","-emit-objc-header-path","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCore.build/include/PintinoCore-Swift.h","-swift-version","5","-g","-Xcc","-fPIC","-Xcc","-g","-package-name","ios","-Xcc","-fno-omit-frame-pointer"]
+
+  "C.PintinoCoreTests-x86_64-unknown-linux-gnu-debug.module":
+    tool: shell
+    inputs: ["/home/agora/projects/pintino/ios/Tests/PintinoCoreTests/CoreTests.swift","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/swift-version--119D94A0BDF24456.txt","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Modules/PintinoCore.swiftmodule","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCoreTests.build/sources"]
+    outputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCoreTests.build/CoreTests.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Modules/PintinoCoreTests.swiftmodule"]
+    description: "Compiling Swift Module 'PintinoCoreTests' (1 sources)"
+    args: ["/home/agora/tools/swift-6.2.1-RELEASE-ubuntu24.04/usr/bin/swiftc","-module-name","PintinoCoreTests","-emit-dependencies","-emit-module","-emit-module-path","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Modules/PintinoCoreTests.swiftmodule","-output-file-map","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCoreTests.build/output-file-map.json","-parse-as-library","-incremental","-c","@/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCoreTests.build/sources","-I","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Modules","-target","x86_64-unknown-linux-gnu","-incremental","-enable-batch-mode","-serialize-diagnostics","-index-store-path","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/index/store","-Onone","-enable-testing","-Xfrontend","-enable-cross-import-overlays","-j4","-DSWIFT_PACKAGE","-DDEBUG","-DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE","-module-cache-path","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/ModuleCache","-parseable-output","-parse-as-library","-swift-version","5","-g","-Xcc","-fPIC","-Xcc","-g","-package-name","ios","-Xcc","-fno-omit-frame-pointer"]
+
+  "C.PintinoPackageDiscoveredTests-x86_64-unknown-linux-gnu-debug.module":
+    tool: shell
+    inputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageDiscoveredTests.derived/PintinoCoreTests.swift","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageDiscoveredTests.derived/all-discovered-tests.swift","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/swift-version--119D94A0BDF24456.txt","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Modules/PintinoCoreTests.swiftmodule","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageDiscoveredTests.build/sources"]
+    outputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageDiscoveredTests.build/PintinoCoreTests.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageDiscoveredTests.build/all-discovered-tests.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Modules/PintinoPackageDiscoveredTests.swiftmodule"]
+    description: "Compiling Swift Module 'PintinoPackageDiscoveredTests' (2 sources)"
+    args: ["/home/agora/tools/swift-6.2.1-RELEASE-ubuntu24.04/usr/bin/swiftc","-module-name","PintinoPackageDiscoveredTests","-emit-dependencies","-emit-module","-emit-module-path","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Modules/PintinoPackageDiscoveredTests.swiftmodule","-output-file-map","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageDiscoveredTests.build/output-file-map.json","-parse-as-library","-incremental","-c","@/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageDiscoveredTests.build/sources","-I","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Modules","-target","x86_64-unknown-linux-gnu","-incremental","-enable-batch-mode","-serialize-diagnostics","-index-store-path","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/index/store","-Onone","-enable-testing","-Xfrontend","-enable-cross-import-overlays","-j4","-DSWIFT_PACKAGE","-DDEBUG","-DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE","-module-cache-path","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/ModuleCache","-parseable-output","-parse-as-library","-emit-objc-header","-emit-objc-header-path","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageDiscoveredTests.build/include/PintinoPackageDiscoveredTests-Swift.h","-g","-Xcc","-fPIC","-Xcc","-g","-package-name","ios","-Xcc","-fno-omit-frame-pointer"]
+
+  "C.PintinoPackageTests-x86_64-unknown-linux-gnu-debug.module":
+    tool: shell
+    inputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageTests.derived/runner.swift","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/swift-version--119D94A0BDF24456.txt","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Modules/PintinoCoreTests.swiftmodule","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Modules/PintinoPackageDiscoveredTests.swiftmodule","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageTests.build/sources"]
+    outputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageTests.build/runner.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Modules/PintinoPackageTests.swiftmodule"]
+    description: "Compiling Swift Module 'PintinoPackageTests' (1 sources)"
+    args: ["/home/agora/tools/swift-6.2.1-RELEASE-ubuntu24.04/usr/bin/swiftc","-module-name","PintinoPackageTests","-emit-dependencies","-emit-module","-emit-module-path","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Modules/PintinoPackageTests.swiftmodule","-output-file-map","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageTests.build/output-file-map.json","-parse-as-library","-incremental","-c","@/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageTests.build/sources","-I","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Modules","-target","x86_64-unknown-linux-gnu","-incremental","-enable-batch-mode","-serialize-diagnostics","-index-store-path","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/index/store","-Onone","-enable-testing","-Xfrontend","-enable-cross-import-overlays","-j4","-DSWIFT_PACKAGE","-DDEBUG","-DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE","-module-cache-path","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/ModuleCache","-parseable-output","-parse-as-library","-emit-objc-header","-emit-objc-header-path","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageTests.build/include/PintinoPackageTests-Swift.h","-g","-Xcc","-fPIC","-Xcc","-g","-package-name","ios","-Xcc","-fno-omit-frame-pointer"]
+
+  "C.PintinoPackageTests-x86_64-unknown-linux-gnu-debug.test":
+    tool: shell
+    inputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCore.build/Games.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCore.build/Geometry.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCore.build/Localization.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCore.build/PintinoCore.swiftmodule.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCore.build/Pixels.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCore.build/Strings.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCore.build/VectorDrawable.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCoreTests.build/CoreTests.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCoreTests.build/PintinoCoreTests.swiftmodule.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageDiscoveredTests.build/PintinoCoreTests.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageDiscoveredTests.build/PintinoPackageDiscoveredTests.swiftmodule.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageDiscoveredTests.build/all-discovered-tests.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageTests.build/PintinoPackageTests.swiftmodule.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageTests.build/runner.swift.o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageTests.product/Objects.LinkFileList"]
+    outputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageTests.xctest"]
+    description: "Linking ./.build/x86_64-unknown-linux-gnu/debug/PintinoPackageTests.xctest"
+    args: ["/home/agora/tools/swift-6.2.1-RELEASE-ubuntu24.04/usr/bin/swiftc","-L","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug","-o","/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageTests.xctest","-module-name","PintinoPackageTests","-emit-executable","-Xlinker","-rpath=$ORIGIN","@/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoPackageTests.product/Objects.LinkFileList","-target","x86_64-unknown-linux-gnu","-g"]
+
+  "PackageStructure":
+    tool: package-structure-tool
+    inputs: ["/home/agora/projects/pintino/ios/Sources/Pintino/","/home/agora/projects/pintino/ios/Sources/PintinoCore/","/home/agora/projects/pintino/ios/Tests/PintinoCoreTests/","/home/agora/projects/pintino/ios/Package.swift","/home/agora/projects/pintino/ios/Package.resolved"]
+    outputs: ["<PackageStructure>"]
+    description: "Planning build"
+    allow-missing-inputs: true
+
+  "Pintino-x86_64-unknown-linux-gnu-debug.module-resources":
+    tool: phony
+    inputs: ["/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino_Pintino.resources/drawable/"]
+    outputs: ["<Pintino-x86_64-unknown-linux-gnu-debug.module-resources>"]
+

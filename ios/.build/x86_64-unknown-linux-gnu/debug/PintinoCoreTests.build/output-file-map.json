@@ -1,0 +1,12 @@
+{
+  "": {
+    "swift-dependencies": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCoreTests.build/master.swiftdeps"
+  },
+  "/home/agora/projects/pintino/ios/Tests/PintinoCoreTests/CoreTests.swift": {
+    "dependencies": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCoreTests.build/CoreTests.d",
+    "object": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCoreTests.build/CoreTests.swift.o",
+    "swiftmodule": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCoreTests.build/CoreTests~partial.swiftmodule",
+    "swift-dependencies": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCoreTests.build/CoreTests.swiftdeps",
+    "diagnostics": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/PintinoCoreTests.build/CoreTests.dia"
+  }
+}

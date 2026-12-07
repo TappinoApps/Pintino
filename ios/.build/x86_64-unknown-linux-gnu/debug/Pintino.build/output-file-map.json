@@ -1,0 +1,61 @@
+{
+  "": {
+    "swift-dependencies": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/master.swiftdeps"
+  },
+  "/home/agora/projects/pintino/ios/Sources/Pintino/GameViews.swift": {
+    "dependencies": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/GameViews.d",
+    "object": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/GameViews.swift.o",
+    "swiftmodule": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/GameViews~partial.swiftmodule",
+    "swift-dependencies": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/GameViews.swiftdeps",
+    "diagnostics": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/GameViews.dia"
+  },
+  "/home/agora/projects/pintino/ios/Sources/Pintino/Graphics.swift": {
+    "dependencies": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/Graphics.d",
+    "object": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/Graphics.swift.o",
+    "swiftmodule": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/Graphics~partial.swiftmodule",
+    "swift-dependencies": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/Graphics.swiftdeps",
+    "diagnostics": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/Graphics.dia"
+  },
+  "/home/agora/projects/pintino/ios/Sources/Pintino/PaintView.swift": {
+    "dependencies": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/PaintView.d",
+    "object": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/PaintView.swift.o",
+    "swiftmodule": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/PaintView~partial.swiftmodule",
+    "swift-dependencies": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/PaintView.swiftdeps",
+    "diagnostics": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/PaintView.dia"
+  },
+  "/home/agora/projects/pintino/ios/Sources/Pintino/PaintViewController.swift": {
+    "dependencies": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/PaintViewController.d",
+    "object": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/PaintViewController.swift.o",
+    "swiftmodule": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/PaintViewController~partial.swiftmodule",
+    "swift-dependencies": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/PaintViewController.swiftdeps",
+    "diagnostics": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/PaintViewController.dia"
+  },
+  "/home/agora/projects/pintino/ios/Sources/Pintino/Screens.swift": {
+    "dependencies": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/Screens.d",
+    "object": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/Screens.swift.o",
+    "swiftmodule": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/Screens~partial.swiftmodule",
+    "swift-dependencies": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/Screens.swiftdeps",
+    "diagnostics": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/Screens.dia"
+  },
+  "/home/agora/projects/pintino/ios/Sources/Pintino/Shapes.swift": {
+    "dependencies": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/Shapes.d",
+    "object": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/Shapes.swift.o",
+    "swiftmodule": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/Shapes~partial.swiftmodule",
+    "swift-dependencies": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/Shapes.swiftdeps",
+    "diagnostics": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/Shapes.dia"
+  },
+  "/home/agora/projects/pintino/ios/Sources/Pintino/Theme.swift": {
+    "dependencies": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/Theme.d",
+    "object": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/Theme.swift.o",
+    "swiftmodule": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/Theme~partial.swiftmodule",
+    "swift-dependencies": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/Theme.swiftdeps",
+    "diagnostics": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/Theme.dia"
+  },
+  "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/DerivedSources/resource_bundle_accessor.swift": {
+    "dependencies": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/resource_bundle_accessor.d",
+    "object": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/resource_bundle_accessor.swift.o",
+    "swiftmodule": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/resource_bundle_accessor~partial.swiftmodule",
+    "swift-dependencies": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/resource_bundle_accessor.swiftdeps",
+    "diagnostics": "/home/agora/projects/pintino/ios/.build/x86_64-unknown-linux-gnu/debug/Pintino.build/resource_bundle_accessor.dia"
+  }
+}

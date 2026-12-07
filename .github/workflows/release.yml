@@ -27,8 +27,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          apk="maliapp-${GITHUB_REF_NAME}.apk"
+          apk="pintino-${GITHUB_REF_NAME}.apk"
           cp app/build/outputs/apk/debug/app-debug.apk "$apk"
           gh release create "$GITHUB_REF_NAME" "$apk" \
-            --title "Maliapp ${GITHUB_REF_NAME}" \
+            --title "Pintino ${GITHUB_REF_NAME}" \
             --notes "Download \`$apk\` on an Android phone (Android 10 or newer) and open it to install. You may have to allow installing apps from your browser or file manager first."
