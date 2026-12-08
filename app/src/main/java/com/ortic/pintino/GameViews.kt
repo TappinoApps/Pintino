@@ -118,7 +118,7 @@ class DotsView(context: Context, private val puzzle: DotPuzzle, onDone: () -> Un
     }
     private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        typeface = Sky.BOLD
+        typeface = Look.BOLD
         textAlign = Paint.Align.CENTER
         textSize = 9f
     }
@@ -374,7 +374,7 @@ class TraceView(context: Context, onDone: () -> Unit) : View(context) {
         color = Board.START
     }
     private val numberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        typeface = Sky.HEAVY
+        typeface = Look.HEAVY
         textAlign = Paint.Align.CENTER
         textSize = 6.5f
         color = Color.WHITE

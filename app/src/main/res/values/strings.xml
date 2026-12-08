@@ -21,6 +21,7 @@
     <string name="action_clear">Clear</string>
     <string name="action_save">Save</string>
     <string name="tagline">Color, paint and make something wonderful</string>
+    <string name="what_to_do">What would you like to do?</string>
     <string name="action_back">Back</string>
     <string name="action_home">Home</string>
     <string name="category_mandala">Mandala</string>

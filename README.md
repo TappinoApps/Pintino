@@ -43,8 +43,8 @@ A simple Android app for coloring pictures and painting, made for children.
   When a glyph is complete, the next one follows.
 - **Three sizes** below the board: thin, medium and thick pens and erasers, or small, medium and large
   stamps. The fill bucket has no size.
-- **Starry Night look**: a calm deep-blue sky with stars behind every screen, a floating tool dock
-  and the picture on a glowing white board.
+- **Comic look** (shared with Findino): a sunny yellow page with halftone dots, white cards with
+  inked outlines and hard shadows, Bangers headings and Baloo 2 text (fonts in `app/src/main/assets/fonts`).
 - **Save** stores the picture as PNG in the gallery under `Pictures/Pintino`.
 - English and German texts; the tools are icons only, so no reading is needed.
 

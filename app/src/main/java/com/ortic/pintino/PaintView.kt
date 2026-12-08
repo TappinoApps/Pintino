@@ -147,7 +147,7 @@ class PaintView(context: Context) : View(context) {
     private var shakeStart = 0L
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val labelText = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        typeface = Sky.HEAVY
+        typeface = Look.HEAVY
         textAlign = Paint.Align.CENTER
         color = 0xFF263056.toInt()
     }

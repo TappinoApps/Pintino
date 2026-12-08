@@ -139,22 +139,30 @@ val CATEGORIES = listOf(
 
 fun Context.dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
 
+/** A comic card: [color] with an inked border and a hard shadow (kept free at the right and bottom: [SHADOW_DP]). */
 fun Context.roundedBackground(color: Int, radiusDp: Int = 24): Drawable {
-    val shape = GradientDrawable().apply {
-        setColor(color)
+    val card = comic(color, radiusDp.toFloat(), SHADOW_DP.toFloat())
+    val mask = GradientDrawable().apply {
+        setColor(Color.WHITE)
         cornerRadius = dp(radiusDp).toFloat()
     }
-    return RippleDrawable(ColorStateList.valueOf(Sky.RIPPLE), shape, null)
+    return RippleDrawable(ColorStateList.valueOf(Look.RIPPLE), card, mask)
 }
 
-/** A round white button with an icon, as used in the bars at the top of the screens. */
-fun Context.roundButton(icon: Int, description: Int, onClick: () -> Unit): ImageView = ImageView(this).apply {
+/** The hard shadow of comic cards and buttons, in dp. */
+const val SHADOW_DP = 4
+
+/**
+ * A round comic button with an icon, as used in the bars at the top of the screens.
+ * One-colored icons are [tinted] in ink; colorful ones keep their colors.
+ */
+fun Context.roundButton(icon: Int, description: Int, tinted: Boolean = true, onClick: () -> Unit): ImageView = ImageView(this).apply {
     setImageResource(icon)
-    imageTintList = ColorStateList.valueOf(Sky.INK)
-    background = ripple(oval(Color.WHITE), oval(Sky.SURFACE))
-    elevation = dp(4).toFloat()
-    val pad = dp(8)
-    setPadding(pad, pad, pad, pad)
+    if (tinted) imageTintList = ColorStateList.valueOf(Look.INK)
+    background = ripple(oval(Color.WHITE), comic(Look.CARD, 999f, 3f))
+    val pad = dp(9)
+    val shadow = dp(3)
+    setPadding(pad, pad, pad + shadow, pad + shadow)
     contentDescription = getString(description)
     setOnClickListener { onClick() }
 }
@@ -164,11 +172,7 @@ fun Activity.headerBar(title: CharSequence, vararg extra: View): View = LinearLa
     orientation = LinearLayout.HORIZONTAL
     gravity = Gravity.CENTER_VERTICAL
     addView(roundButton(R.drawable.ic_back, R.string.action_back) { finish() }, LinearLayout.LayoutParams(dp(52), dp(52)))
-    addView(TextView(context).apply {
-        text = title
-        textSize = 27f
-        typeface = Sky.HEAVY
-        setTextColor(Sky.INK)
+    addView(heading(title, 30f).apply {
         maxLines = 1
         ellipsize = TextUtils.TruncateAt.END
         setPadding(dp(12), 0, dp(8), 0)

@@ -63,7 +63,7 @@ class PaintActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        useStarrySky()
+        useComicPage()
 
         val picture = intent.getIntExtra(EXTRA_PICTURE, 0)
         val dots = DOT_PUZZLES.getOrNull(intent.getIntExtra(EXTRA_DOTS, -1))
@@ -100,8 +100,22 @@ class PaintActivity : Activity() {
                 topMargin = dp(4)
                 bottomMargin = dp(12)
             })
-            column.addView(dock, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            // On narrow phones (e.g. mirror painting with its extra buttons) the dock scrolls sideways.
+            // The scroller has room around the pill for its shadow and the glow of the selected tool;
+            // negative margins keep that room from changing the layout.
+            val room = dp(16)
+            val dockScroller = HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = false
+                isHorizontalFadingEdgeEnabled = true
+                setFadingEdgeLength(dp(24))
+                overScrollMode = View.OVER_SCROLL_NEVER
+                setPadding(room, room, room, room)
+                clipToPadding = false
+                addView(dock, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+            }
+            column.addView(dockScroller, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
+                setMargins(-room, -room, -room, -room)
             })
         }
 
@@ -143,24 +157,13 @@ class PaintActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         fun button(icon: Int, description: Int, onClick: () -> Unit) {
-            bar.addView(ImageView(this).apply {
-                setImageResource(icon)
-                val pad = dp(6)
-                setPadding(pad, pad, pad, pad)
-                background = ripple(oval(Color.WHITE))
-                contentDescription = getString(description)
-                setOnClickListener { onClick() }
-            }, LinearLayout.LayoutParams(dp(50), dp(50)).apply { marginStart = dp(2) })
+            bar.addView(roundButton(icon, description, tinted = false, onClick = onClick), LinearLayout.LayoutParams(dp(50), dp(50)).apply { marginStart = dp(6) })
         }
 
         button(R.drawable.ic_home, R.string.action_home) {
             startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
         }
-        titleView = TextView(this).apply {
-            setText(titleText)
-            textSize = 21f
-            typeface = Sky.HEAVY
-            setTextColor(Sky.INK)
+        titleView = heading(getString(titleText), 26f).apply {
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
             setPadding(dp(8), 0, dp(8), 0)
@@ -211,7 +214,7 @@ class PaintActivity : Activity() {
         }
 
         wallpaperPreview = WallpaperPreview(this)
-        wallpaperButton = GlowButton(this, wallpaperPreview, 0.74f, cornerRadius = dp(16).toFloat()).apply {
+        wallpaperButton = GlowButton(this, wallpaperPreview, 0.74f, fill = Look.CARD, cornerRadius = dp(16).toFloat()).apply {
             contentDescription = getString(R.string.wallpapers)
             setOnClickListener { showWallpapers() }
         }
@@ -228,7 +231,7 @@ class PaintActivity : Activity() {
         }
         for (level in 0..2) {
             val icon = SizeIcon(this, level)
-            val button = GlowButton(this, icon, 0.8f, fill = Sky.SURFACE).apply {
+            val button = GlowButton(this, icon, 0.8f, fill = Look.CARD).apply {
                 setOnClickListener { selectSize(level) }
             }
             sizeIcons += icon
@@ -246,10 +249,9 @@ class PaintActivity : Activity() {
         val dock = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = pill(Sky.SURFACE)
-            elevation = dp(10).toFloat()
+            background = comic(Look.CARD, 999f)
             noClipping()
-            setPadding(dp(10), dp(6), dp(10), dp(6))
+            setPadding(dp(10), dp(6), dp(10) + dp(SHADOW_DP), dp(6) + dp(SHADOW_DP))
         }
         fun tool(tool: Tool, content: View, description: Int, onClick: () -> Unit = { selectTool(tool) }) {
             val button = GlowButton(this, content, 0.72f).apply {
@@ -274,7 +276,7 @@ class PaintActivity : Activity() {
         tool(Tool.ERASER, icon(R.drawable.ic_eraser), R.string.tool_eraser)
         if (!mirror) return dock
 
-        dock.addView(View(this).apply { setBackgroundColor(withAlpha(Sky.MUTED, 0.35f)) }, LinearLayout.LayoutParams(dp(2), dp(32)).apply {
+        dock.addView(View(this).apply { setBackgroundColor(withAlpha(Look.LINE, 0.25f)) }, LinearLayout.LayoutParams(dp(2), dp(32)).apply {
             marginStart = dp(6)
             marginEnd = dp(6)
         })
@@ -392,15 +394,11 @@ class PaintActivity : Activity() {
         val dialog = Dialog(this).apply { requestWindowFeature(Window.FEATURE_NO_TITLE) }
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = roundedBackground(Sky.SURFACE, 28)
+            background = comic(Look.CARD, 28f)
             noClipping()
-            setPadding(dp(14), dp(14), dp(14), dp(16))
+            setPadding(dp(14), dp(14), dp(14) + dp(SHADOW_DP), dp(16) + dp(SHADOW_DP))
         }
-        card.addView(TextView(this).apply {
-            setText(title)
-            textSize = 20f
-            typeface = Sky.HEAVY
-            setTextColor(Sky.INK)
+        card.addView(heading(getString(title), 26f).apply {
             gravity = Gravity.CENTER
             setPadding(0, 0, 0, dp(10))
         })
@@ -453,8 +451,8 @@ class PaintActivity : Activity() {
             val done = NumberProgress.numbersDone(this)
             column.addView(choiceGrid(NumberProgress.nextNumberPictures(this, numbersIndex), columns = 3) { index ->
                 FrameLayout(this).apply {
-                    background = ripple(roundedBackground(Color.WHITE, 20), roundedBackground(Color.WHITE, 20))
-                    elevation = dp(4).toFloat()
+                    background = roundedBackground(Look.CARD, 20)
+                    setPadding(0, 0, dp(SHADOW_DP), dp(SHADOW_DP))
                     contentDescription = getString(R.string.color_by_number)
                     addView(SquareImageView(context).apply {
                         setImageDrawable(NumberPreview(context, NUMBER_PICTURES[index]))
@@ -480,15 +478,15 @@ class PaintActivity : Activity() {
             column.addView(TextView(this).apply {
                 setText(R.string.keep_painting)
                 textSize = 17f
-                typeface = Sky.BOLD
-                setTextColor(Sky.INK)
+                typeface = Look.BOLD
+                setTextColor(Look.INK)
                 gravity = Gravity.CENTER_VERTICAL
                 setCompoundDrawablesRelative(getDrawable(R.drawable.ic_fill)!!.apply { setBounds(0, 0, dp(34), dp(34)) }, null, null, null)
                 compoundDrawablePadding = dp(8)
-                background = ripple(pill(Sky.SURFACE_2), pill(Sky.SURFACE_2))
-                setPadding(dp(14), dp(6), dp(20), dp(6))
+                background = roundedBackground(Look.SELECTED, 999)
+                setPadding(dp(14), dp(6), dp(20) + dp(SHADOW_DP), dp(6) + dp(SHADOW_DP))
                 setOnClickListener { dialog.dismiss() }
-            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(52)).apply {
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(56)).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
                 topMargin = dp(14)
             })
@@ -647,8 +645,8 @@ class SizeIcon(context: Context, private val level: Int) : View(context) {
             invalidate()
         }
 
-    private val renderer = StrokeRenderer().apply { color = Sky.INK }
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Sky.INK }
+    private val renderer = StrokeRenderer().apply { color = Look.INK }
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Look.INK }
 
     override fun onDraw(canvas: Canvas) {
         val size = min(width, height).toFloat()
@@ -681,7 +679,7 @@ class MirrorIcon(context: Context) : View(context) {
     private val axis = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
-        color = Sky.INK
+        color = Look.INK
     }
     private val blob = Paint(Paint.ANTI_ALIAS_FLAG)
     private val renderer = StrokeRenderer()
@@ -714,6 +712,6 @@ class MirrorIcon(context: Context) : View(context) {
     }
 
     private companion object {
-        val COLORS = intArrayOf(0xFFFF6FB5.toInt(), 0xFFFF6FB5.toInt(), 0xFF7CF0FF.toInt(), 0xFF7CF0FF.toInt())
+        val COLORS = intArrayOf(0xFFFF4F9A.toInt(), 0xFFFF4F9A.toInt(), 0xFF29A8F0.toInt(), 0xFF29A8F0.toInt())
     }
 }

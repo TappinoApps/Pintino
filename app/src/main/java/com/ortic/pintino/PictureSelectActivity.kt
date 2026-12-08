@@ -28,7 +28,7 @@ class PictureSelectActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        useStarrySky()
+        useComicPage()
 
         val mode = intent.getIntExtra(EXTRA_MODE, MODE_COLOR)
         val categoryIndex = intent.getIntExtra(EXTRA_CATEGORY, -1)
@@ -145,14 +145,13 @@ class PictureSelectActivity : Activity() {
     private fun card(picture: Drawable, label: Int?, finished: Boolean = false, onClick: () -> Unit): View =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = roundedBackground(Sky.SURFACE, 22)
-            elevation = dp(4).toFloat()
-            setPadding(dp(10), dp(10), dp(10), dp(10))
+            background = roundedBackground(Look.CARD, 22)
+            setPadding(dp(10), dp(10), dp(10) + dp(SHADOW_DP), dp(10) + dp(SHADOW_DP))
             setOnClickListener { onClick() }
             val image = SquareImageView(context).apply {
                 setImageDrawable(picture)
                 setBackgroundColor(Color.WHITE)
-                roundCorners(dp(16).toFloat())
+                roundCorners(dp(14).toFloat())
                 val pad = dp(8)
                 setPadding(pad, pad, pad, pad)
             }
@@ -165,11 +164,7 @@ class PictureSelectActivity : Activity() {
             } else {
                 addView(image)
             }
-            if (label != null) addView(TextView(context).apply {
-                setText(label)
-                textSize = 17f
-                typeface = Sky.BOLD
-                setTextColor(Sky.INK)
+            if (label != null) addView(heading(getString(label), 21f).apply {
                 // Room for two lines on every card, so all cards are the same size;
                 // a one-line title sits in the middle of that room.
                 setLines(2)

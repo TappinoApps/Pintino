@@ -8,7 +8,7 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 
-/** Puts a header and a square board below it on the starry sky. */
+/** Puts a header and a square board below it on the comic page. */
 private fun Activity.showBoard(header: View, board: View) {
     val column = MaxWidthColumn(this, dp(820)).apply {
         noClipping()
@@ -34,7 +34,7 @@ class DotsActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        useStarrySky()
+        useComicPage()
         val index = intent.getIntExtra(EXTRA_PUZZLE, 0).coerceIn(DOT_PUZZLES.indices)
         val puzzle = DOT_PUZZLES[index]
         val board = DotsView(this, puzzle) {
@@ -68,14 +68,14 @@ class TraceActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        useStarrySky()
+        useComicPage()
         set = GLYPH_SETS[intent.getIntExtra(EXTRA_SET, 0).coerceIn(GLYPH_SETS.indices)]
         index = (savedInstanceState?.getInt(EXTRA_GLYPH) ?: intent.getIntExtra(EXTRA_GLYPH, 0)).coerceIn(set.glyphs.indices)
 
         board = TraceView(this) { if (!isFinishing && !isDestroyed) show(index + 1) }
         val restart = roundButton(R.drawable.ic_clear, R.string.action_clear) { show(index) }
         val previous = roundButton(R.drawable.ic_back, R.string.action_previous) { show(index - 1) }
-        val next = roundButton(R.drawable.ic_back, R.string.action_next) { show(index + 1) }.apply { scaleX = -1f }
+        val next = roundButton(R.drawable.ic_forward, R.string.action_next) { show(index + 1) }
         showBoard(headerBar(getString(set.title), restart, previous, next), board)
         show(index)
     }
