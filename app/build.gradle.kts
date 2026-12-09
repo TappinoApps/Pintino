@@ -13,8 +13,8 @@ android {
         applicationId = "com.ortic.pintino"
         minSdk = 29
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.7"
+        versionCode = 9
+        versionName = "1.8"
     }
 
     // A debug key kept in the repository, so that APKs built on any machine or in CI

@@ -40,7 +40,8 @@ class MainActivity : Activity() {
         words.addView(ComicTitle(this, getString(R.string.app_name).uppercase(), if (narrow) 50f else 68f))
         words.addView(Bubble(this).apply {
             setText(R.string.tagline)
-            if (narrow) textSize = 15f
+            maxLines = 2
+            if (narrow) textSize = 16f
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(6)
         })
@@ -109,15 +110,44 @@ class MainActivity : Activity() {
             contentDescription = getString(label)
             setOnClickListener { onClick() }
             addView(FrameLayout(context).apply {
-                addView(ImageView(context).apply { setImageResource(icon) }, FrameLayout.LayoutParams(dp(46), dp(46), Gravity.CENTER_VERTICAL or Gravity.START).apply {
-                    marginStart = dp(14)
-                })
+                addView(ImageView(context).apply { setImageResource(icon) }, FrameLayout.LayoutParams(dp(46), dp(46), Gravity.CENTER))
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(band)))
-            addView(heading(getString(label), 23f).apply {
+            addView(FitWordsText(context, getString(label), 23f).apply {
                 minLines = 2
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(14), dp(10), dp(8), 0)
             })
+        }
+    }
+
+    /**
+     * A label in the comic font that never breaks inside a word: where the longest word is wider
+     * than the card (long German words, large system font), the text gets smaller instead.
+     */
+    private class FitWordsText(context: android.content.Context, label: String, private val size: Float) : android.widget.TextView(context) {
+        private val words = label.split(' ')
+
+        init {
+            text = label
+            textSize = size
+            typeface = Look.COMIC
+            letterSpacing = 0.03f
+            setTextColor(Look.INK)
+            includeFontPadding = false
+            maxLines = 2
+        }
+
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            val room = MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight
+            if (MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED && room > 0) {
+                // Measured at the full size with a copy of the paint, so the size is only set when it really changes.
+                val full = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, size, resources.displayMetrics)
+                val probe = android.text.TextPaint(paint).apply { textSize = full }
+                val widest = words.maxOf { probe.measureText(it) }
+                val target = if (widest > room) full * room / widest * 0.97f else full
+                if (textSize != target) setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, target)
+            }
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
         }
     }
 

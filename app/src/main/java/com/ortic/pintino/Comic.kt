@@ -178,7 +178,8 @@ class Bubble(context: Context) : TextView(context) {
         minHeight = context.dp(50)
         setPadding(context.dp(30), context.dp(8), context.dp(18), context.dp(12))
         includeFontPadding = false
-        setLineSpacing(0f, 1.1f)
+        // Baloo's lines are tall on their own; without this, two lines look like three.
+        setLineSpacing(0f, 0.85f)
     }
 
     override fun onDraw(canvas: Canvas) {
