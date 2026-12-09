@@ -114,8 +114,8 @@ class MainActivity : Activity() {
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(band)))
             addView(FitWordsText(context, getString(label), 23f).apply {
                 minLines = 2
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(14), dp(10), dp(8), 0)
+                gravity = Gravity.CENTER
+                setPadding(dp(10), dp(10), dp(10), 0)
             })
         }
     }
