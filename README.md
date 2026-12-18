@@ -32,8 +32,8 @@ A simple Android app for coloring pictures and painting, made for children.
   show the mirror axes; they are not saved. Coloring pictures and the plain empty canvas have no mirror.
 - **Color by number** (eight pictures): every area carries a numbered label in its color, and the
   palette holds only the numbered colors. The fill bucket only fills an area with its own color; a wrong
-  color makes the label wiggle. When all areas are done, the picture sparkles and is saved to the
-  gallery; after a moment, three other pictures are offered (those not finished yet first) with a
+  color makes the label wiggle. When all areas are done, the picture sparkles (it is only saved
+  with the Save button); after a moment, three other pictures are offered (those not finished yet first) with a
   button to keep painting. Finished pictures get a golden star in the list.
 - **Connect the dots** (eight pictures, from 5 to 21 dots): the child draws from dot to dot, or taps
   them one after the other, and each line snaps into place. The next dot pulses, so it works without

@@ -405,12 +405,11 @@ final class PaintViewController: SkyViewController {
         present(menu, animated: true)
     }
 
-    /// The last numbered area is filled: the picture is kept in the photo library, and after the
-    /// sparkles the next pictures are offered.
+    /// The last numbered area is filled: after the sparkles the next pictures are offered.
+    /// Saving is up to the Save button.
     private func numbersDone() {
         guard case .numbers(let index) = mode else { return }
         NumberProgress.markNumbersDone(index)
-        save()
         whatNext?.cancel()
         let item = DispatchWorkItem { [weak self] in self?.showWhatNext(after: index) }
         whatNext = item

@@ -432,11 +432,10 @@ class PaintActivity : Activity() {
         return grid
     }
 
-    /** The last numbered area is filled: the picture is kept in the gallery, and after the sparkles the next pictures are offered. */
+    /** The last numbered area is filled: after the sparkles the next pictures are offered. Saving is up to the Save button. */
     private fun numbersDone() {
         if (numbersIndex < 0) return
         NumberProgress.markNumbersDone(this, numbersIndex)
-        save()
         paintView.removeCallbacks(showWhatNext)
         paintView.postDelayed(showWhatNext, WHAT_NEXT_DELAY)
     }
