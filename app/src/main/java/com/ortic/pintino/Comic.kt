@@ -218,6 +218,16 @@ class ComicTitle(context: Context, private val value: String, size: Float) : Vie
     private val offset = context.dpf(if (size > 50) 5f else 3f)
     private var layout: StaticLayout? = null
 
+    /** The text size in dp; changing it lays the title out again. */
+    var size: Float = size
+        set(value) {
+            if (field == value) return
+            field = value
+            paint.textSize = context.dpf(value)
+            requestLayout()
+            invalidate()
+        }
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val max = if (MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED) Int.MAX_VALUE / 2 else MeasureSpec.getSize(widthMeasureSpec)
         val pad = (offset + context.dpf(4f)).toInt()

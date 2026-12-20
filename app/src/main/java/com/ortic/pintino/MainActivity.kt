@@ -14,6 +14,9 @@ import android.widget.ScrollView
 /** Start screen: color a picture, paint on an empty canvas, mirror painting, color by number, connect the dots or trace. */
 class MainActivity : Activity() {
 
+    /** Each sets one size of the page for a compactness from 0 (as designed) to 1 (tightest). */
+    private val compactors = mutableListOf<(Float) -> Unit>()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         useComicPage()
@@ -23,6 +26,7 @@ class MainActivity : Activity() {
             noClipping()
             setPadding(0, dp(if (narrow) 16 else 28), 0, dp(24))
         }
+        compactors += { f -> column.setPadding(0, dp(shrink(if (narrow) 16 else 28, f, 0.6f)), 0, dp(shrink(24, f, 0.65f))) }
 
         // The palette with the comic title and a speech bubble, like Fips in Findino.
         val hero = LinearLayout(this).apply {
@@ -30,19 +34,23 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             noClipping()
         }
-        hero.addView(ImageView(this).apply {
-            setImageResource(R.drawable.ic_palette)
-        }, LinearLayout.LayoutParams(dp(if (narrow) 84 else 120), dp(if (narrow) 84 else 120)))
+        val palette = ImageView(this).apply { setImageResource(R.drawable.ic_palette) }
+        hero.addView(palette, LinearLayout.LayoutParams(dp(if (narrow) 84 else 120), dp(if (narrow) 84 else 120)))
+        compactors += { f -> palette.resize(dp(shrink(if (narrow) 84 else 120, f, 0.2f))) }
         val words = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             noClipping()
         }
-        words.addView(ComicTitle(this, getString(R.string.app_name).uppercase(), if (narrow) 50f else 68f))
-        words.addView(Bubble(this).apply {
+        val title = ComicTitle(this, getString(R.string.app_name).uppercase(), if (narrow) 50f else 68f)
+        words.addView(title)
+        compactors += { f -> title.size = shrink(if (narrow) 50f else 68f, f, 0.16f) }
+        val bubble = Bubble(this).apply {
             setText(R.string.tagline)
             maxLines = 2
             if (narrow) textSize = 16f
-        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+        }
+        compactors += { f -> bubble.textSize = shrink(if (narrow) 16f else 17f, f, 0.12f) }
+        words.addView(bubble, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(6)
         })
         hero.addView(words, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
@@ -50,14 +58,20 @@ class MainActivity : Activity() {
         })
         column.addView(hero)
 
-        column.addView(heading(getString(R.string.what_to_do), if (narrow) 22f else 26f), LinearLayout.LayoutParams(
+        val heading = heading(getString(R.string.what_to_do), if (narrow) 22f else 26f)
+        column.addView(heading, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT,
         ).apply {
             topMargin = dp(if (narrow) 22 else 30)
             bottomMargin = dp(10)
         })
+        compactors += { f ->
+            heading.textSize = shrink(if (narrow) 22f else 26f, f, 0.12f)
+            heading.setMargins(dp(shrink(if (narrow) 22 else 30, f, 0.55f)), dp(shrink(10, f, 0.5f)))
+        }
 
         val grid = ModeGrid(this, if (narrow) 2 else 3, dp(if (narrow) 10 else 16))
+        compactors += { f -> grid.gap = dp(shrink(if (narrow) 10 else 16, f, 0.5f)) }
         grid.addView(modeCard(R.drawable.ic_picture, R.string.color_pictures, 0xFFFF5FA2.toInt()) {
             startActivity(Intent(this, PictureSelectActivity::class.java))
         })
@@ -85,11 +99,72 @@ class MainActivity : Activity() {
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL,
             ))
         }
-        setContentView(ScrollView(this).apply {
+        setContentView(FitScrollView().apply {
             fitsSystemWindows = true
             isFillViewport = true
             addView(frame)
         })
+    }
+
+    /** [value] made smaller by up to [by] (a share of it) at compactness [f]. */
+    private fun shrink(value: Int, f: Float, by: Float) = Math.round(value * (1f - by * f))
+    private fun shrink(value: Float, f: Float, by: Float) = value * (1f - by * f)
+
+    private fun View.resize(size: Int) {
+        val lp = layoutParams
+        if (lp.width != size || lp.height != size) {
+            lp.width = size
+            lp.height = size
+            layoutParams = lp
+        }
+    }
+
+    private fun View.setMargins(top: Int, bottom: Int) {
+        val lp = layoutParams as ViewGroup.MarginLayoutParams
+        if (lp.topMargin != top || lp.bottomMargin != bottom) {
+            lp.topMargin = top
+            lp.bottomMargin = bottom
+            layoutParams = lp
+        }
+    }
+
+    /**
+     * Scrolls the page, but where it is only a little too tall (at most [MAX_OVERFLOW] of the screen),
+     * it first makes the spacing and the text a bit smaller, step by step, until the page fits.
+     */
+    private inner class FitScrollView : ScrollView(this@MainActivity) {
+        private var fittedFor = 0L
+        private var compactness = 0f
+
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            val child = if (childCount > 0) getChildAt(0) else null
+            val viewport = MeasureSpec.getSize(heightMeasureSpec) - paddingTop - paddingBottom
+            val width = MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight
+            val key = (width.toLong() shl 32) or viewport.toLong()
+            // Only fit again when the room changes: the compactors ask for a new layout themselves.
+            if (child != null && MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED && viewport > 0 && width > 0 && key != fittedFor) {
+                fittedFor = key
+                val childWidth = MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY)
+                fun heightAt(f: Float): Int {
+                    compact(f)
+                    child.measure(childWidth, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+                    return child.measuredHeight
+                }
+                val full = heightAt(0f)
+                if (full > viewport && full <= viewport * (1f + MAX_OVERFLOW)) {
+                    for (step in 1..COMPACT_STEPS) {
+                        if (heightAt(step / COMPACT_STEPS.toFloat()) <= viewport) break
+                    }
+                }
+            }
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        }
+
+        private fun compact(f: Float) {
+            if (f == compactness) return
+            compactness = f
+            compactors.forEach { it(f) }
+        }
     }
 
     private fun startGames(mode: Int) {
@@ -99,6 +174,11 @@ class MainActivity : Activity() {
     /** A comic card with a colored band holding the icon, and the name below in the comic font. */
     private fun modeCard(icon: Int, label: Int, color: Int, onClick: () -> Unit): View {
         val band = 64
+        val text = FitWordsText(this, getString(label), 23f).apply {
+            minLines = 2
+            gravity = Gravity.CENTER
+            setPadding(dp(10), dp(10), dp(10), 0)
+        }
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             val box = ComicBox(resources.displayMetrics.density, Look.CARD, 20f, shadow = SHADOW_DP.toFloat(), band = color, bandHeight = band.toFloat())
@@ -112,11 +192,13 @@ class MainActivity : Activity() {
             addView(FrameLayout(context).apply {
                 addView(ImageView(context).apply { setImageResource(icon) }, FrameLayout.LayoutParams(dp(46), dp(46), Gravity.CENTER))
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(band)))
-            addView(FitWordsText(context, getString(label), 23f).apply {
-                minLines = 2
-                gravity = Gravity.CENTER
-                setPadding(dp(10), dp(10), dp(10), 0)
-            })
+            addView(text)
+            val card = this
+            compactors += { f ->
+                text.size = shrink(23f, f, 0.17f)
+                text.setPadding(dp(10), dp(shrink(10, f, 0.6f)), dp(10), 0)
+                card.setPadding(0, 0, dp(SHADOW_DP), dp(shrink(12, f, 0.5f)) + dp(SHADOW_DP))
+            }
         }
     }
 
@@ -124,8 +206,17 @@ class MainActivity : Activity() {
      * A label in the comic font that never breaks inside a word: where the longest word is wider
      * than the card (long German words, large system font), the text gets smaller instead.
      */
-    private class FitWordsText(context: android.content.Context, label: String, private val size: Float) : android.widget.TextView(context) {
+    private class FitWordsText(context: android.content.Context, label: String, size: Float) : android.widget.TextView(context) {
         private val words = label.split(' ')
+
+        /** The largest text size in sp; it gets smaller where a word does not fit. */
+        var size: Float = size
+            set(value) {
+                if (field != value) {
+                    field = value
+                    requestLayout()
+                }
+            }
 
         init {
             text = label
@@ -152,7 +243,15 @@ class MainActivity : Activity() {
     }
 
     /** Equally wide cells in rows; every cell of a row is as tall as the tallest one. */
-    private class ModeGrid(context: android.content.Context, private val columns: Int, private val gap: Int) : ViewGroup(context) {
+    private class ModeGrid(context: android.content.Context, private val columns: Int, gap: Int) : ViewGroup(context) {
+        var gap: Int = gap
+            set(value) {
+                if (field != value) {
+                    field = value
+                    requestLayout()
+                }
+            }
+
         init {
             clipChildren = false
         }
@@ -187,5 +286,11 @@ class MainActivity : Activity() {
                 i += columns
             }
         }
+    }
+
+    private companion object {
+        /** How much taller than the screen the page may be and still be squeezed to fit. */
+        const val MAX_OVERFLOW = 0.10f
+        const val COMPACT_STEPS = 4
     }
 }
