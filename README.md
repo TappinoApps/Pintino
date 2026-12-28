@@ -2,7 +2,7 @@
 
 A simple Android app for coloring pictures and painting, made for children.
 
-![Start screen, color by number, connect the dots, tracing a letter and mirror painting](docs/screenshot.png)
+![Start screen, coloring a castle, color by number, connect the dots, tracing a letter and mirror painting](docs/screenshot.png)
 
 ## Features
 
@@ -168,4 +168,5 @@ cp keystore.properties.example keystore.properties   # then enter the passwords
 The bundle is `app/build/outputs/bundle/release/app-release.aab`. Raise `versionCode` in
 `app/build.gradle.kts` for every upload. In CI, the `PINTINO_UPLOAD_*` environment variables
 can be used instead of `keystore.properties`. The privacy policy for the store listing is
-[docs/privacy-policy.md](docs/privacy-policy.md).
+[docs/privacy-policy.md](docs/privacy-policy.md). The screenshots, feature graphic and icon
+for the listing are in [docs/store](docs/store) (English) and [docs/store/de](docs/store/de) (German).
